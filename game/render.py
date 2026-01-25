@@ -8,6 +8,12 @@ def draw(screen, env):
     for (x, y) in env.walls.positions:
         pygame.draw.rect(screen, WALL_COLOR, (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE))
 
+
+    # chemin A* (si existant)
+    if hasattr(env, "path") and env.path:
+        for (x,y) in env.path:
+            pygame.draw.rect(screen, PATH_COLOR, (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE))
+
     # serpent
     for i, (x, y) in enumerate(env.snake.body):
         if i == 0:

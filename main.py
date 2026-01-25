@@ -10,6 +10,11 @@ clock = pygame.time.Clock()
 env = Environment()
 running = True
 
+# Direction initiale (droite)
+env.snake.set_direction(1, 0)
+
+player_action = None
+
 while running:
     clock.tick(FPS)
 
@@ -17,18 +22,26 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
-        # contrôles clavier
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_UP:
-                env.snake.set_direction(0, -1)
-            if event.key == pygame.K_DOWN:
-                env.snake.set_direction(0, 1)
-            if event.key == pygame.K_LEFT:
-                env.snake.set_direction(-1, 0)
-            if event.key == pygame.K_RIGHT:
-                env.snake.set_direction(1, 0)
+            if event.key == pygame.K_a:
+                env.toggle_mode()
+                print("Mode AUTO" if env.auto_mode else "Mode MANUEL")
 
-    env.step((env.snake.dx, env.snake.dy))
+            if not env.auto_mode:
+                if event.key == pygame.K_UP:
+                    player_action = (0, -1)
+                elif event.key == pygame.K_DOWN:
+                    player_action = (0, 1)
+                elif event.key == pygame.K_LEFT:
+                    player_action = (-1, 0)
+                elif event.key == pygame.K_RIGHT:
+                    player_action = (1, 0)
+
+    # En mode manuel : si aucune touche, on garde la direction actuelle
+    if env.auto_mode:
+        env.step()
+    else:
+        env.step(player_action)
 
     draw(screen, env)
     pygame.display.flip()
