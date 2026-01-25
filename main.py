@@ -2,12 +2,13 @@ import pygame
 from game.environment import Environment
 from game.settings import *
 from game.render import draw
+from game.settings import GridType
 
 pygame.init()
 screen = pygame.display.set_mode((WINDOW_SIZE, WINDOW_SIZE))
 clock = pygame.time.Clock()
 
-env = Environment()
+env = Environment(grid_type=GridType.SIMPLE)
 running = True
 
 # Direction initiale (droite)

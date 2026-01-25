@@ -1,3 +1,5 @@
+from enum import Enum
+
 WINDOW_SIZE = 600
 GRID_SIZE = 20
 CELL_SIZE = WINDOW_SIZE // GRID_SIZE
@@ -18,6 +20,10 @@ SNAKE_BODY_COLOR = (0, 180, 0)   # vert plus clair
 
 # couleur du chemin retrouvé
 PATH_COLOR = (200, 200, 200)  # gris clair
+
+class GridType(Enum):
+    SIMPLE = 1
+    OBSTACLES = 2
 
 
 

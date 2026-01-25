@@ -3,10 +3,13 @@ from game.food import Food
 from game.walls import Walls
 from game.settings import GRID_SIZE
 from ai.astar import astar
+from game.grid.grid import Grid
+from game.settings import GridType
 
 
 class Environment:
-    def __init__(self):
+    def __init__(self, grid_type=GridType.SIMPLE):
+        self.grid_type = grid_type
         self.auto_mode = False
         self.reset()
 
@@ -15,7 +18,8 @@ class Environment:
 
     def reset(self):
         self.snake = Snake(GRID_SIZE // 2, GRID_SIZE // 2)
-        self.walls = Walls(GRID_SIZE)
+        self.grid = Grid(self.grid_type)
+        self.walls = self.grid.walls
         self.food = Food(GRID_SIZE)
 
         self.food.respawn(self.snake.body, self.walls.positions)
