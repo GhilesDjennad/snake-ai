@@ -38,3 +38,15 @@ def draw(screen, env):
         RED,
         (fx * CELL_SIZE, fy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
     )
+    
+
+    font = pygame.font.SysFont(None, 24)
+    
+    # Score + Timer
+    score_text = font.render(f"Score: {env.score}", True, WHITE)
+    time_text  = font.render(f"Time: {int(env.time_left())}", True, WHITE)
+
+    screen.blit(score_text, (5, 5))
+    screen.blit(time_text, (120, 5))  # affiché juste à côté
+    
+

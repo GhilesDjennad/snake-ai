@@ -3,7 +3,7 @@ from enum import Enum
 WINDOW_SIZE = 600
 GRID_SIZE = 20
 CELL_SIZE = WINDOW_SIZE // GRID_SIZE
-FPS = 20
+FPS = 15
 
 # couleurs
 BLACK = (0, 0, 0)
@@ -25,6 +25,8 @@ PATH_COLOR = (200, 200, 200)  # gris clair
 class GridType(Enum):
     SIMPLE = 1
     OBSTACLES = 2
+    
+MAX_TIMER = 60
 
 
 

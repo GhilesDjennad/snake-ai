@@ -1,11 +1,11 @@
 
 from game.snake import Snake
 from game.food import Food
-from game.settings import GRID_SIZE
+from game.settings import GRID_SIZE, MAX_TIMER, GridType
 from ai.astar import astar
 from game.grid.grid import Grid
-from game.settings import GridType
 import random
+import time
 
 
 class Environment:
@@ -20,6 +20,10 @@ class Environment:
     def reset(self):
         self.grid = Grid(self.grid_type)
         self.walls = self.grid.walls
+        
+        # Timer
+        self.max_time = MAX_TIMER
+        self.start_time = time.time()
 
         # Génération du serpent
         while True:
@@ -39,6 +43,10 @@ class Environment:
         self.started = False
 
         self.path = self.compute_path()
+        
+    def time_left(self):
+        elapsed = time.time() - self.start_time
+        return max(0, self.max_time - elapsed)
 
     def compute_path(self):
         start = self.get_start()
@@ -87,6 +95,10 @@ class Environment:
         return has_path
 
     def step(self, action=None):
+        if self.time_left() <= 0:
+            self.done = True
+            return
+        
         # -------------------------
         # MODE AUTO
         # -------------------------
