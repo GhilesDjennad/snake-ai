@@ -1,7 +1,6 @@
 from game.settings import *
 import pygame
 
-
 def draw(screen, env):
     screen.fill(BLACK)
 
@@ -14,13 +13,14 @@ def draw(screen, env):
         )
 
     # 2) chemin A* (si existant)
-    if hasattr(env, "path") and env.path:
-        for (x, y) in env.path:
-            pygame.draw.rect(
-                screen,
-                PATH_COLOR,
-                (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-            )
+    if env.auto_mode:
+        if hasattr(env, "path") and env.path:
+            for (x, y) in env.path:
+                pygame.draw.rect(
+                    screen,
+                    PATH_COLOR,
+                    (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+                )
 
     # 3) serpent
     for i, (x, y) in enumerate(env.snake.body):

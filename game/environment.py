@@ -25,11 +25,12 @@ class Environment:
         self.max_time = MAX_TIMER
         self.start_time = time.time()
 
-        # Génération du serpent
         while True:
-            sx = random.randint(1, GRID_SIZE - 2)
-            sy = random.randint(1, GRID_SIZE - 2)
-            if (sx, sy) not in self.walls.positions:
+            sx = random.randint(0, GRID_SIZE - 1)
+            sy = random.randint(0, GRID_SIZE - 1)
+
+            # direction initiale vers la droite
+            if self.can_place_snake(sx, sy, dx=1, dy=0, length=3):
                 break
 
         self.snake = Snake(sx, sy)
@@ -44,6 +45,25 @@ class Environment:
 
         self.path = self.compute_path()
         
+    def can_place_snake(self, x, y, dx=1, dy=0, length=3):
+        positions = []
+
+        for i in range(length):
+            px = x - i * dx
+            py = y - i * dy
+
+            # hors grille
+            if px < 0 or px >= GRID_SIZE or py < 0 or py >= GRID_SIZE:
+                return False
+
+            # dans un mur
+            if (px, py) in self.walls.positions:
+                return False
+
+            positions.append((px, py))
+
+        return True    
+        
     def time_left(self):
         elapsed = time.time() - self.start_time
         return max(0, self.max_time - elapsed)
@@ -57,8 +77,15 @@ class Environment:
 
     def get_blocked_positions(self):
         blocked = set(self.walls.positions)
+
+        # bloquer le corps
         for pos in self.snake.body[:-1]:
             blocked.add(pos)
+
+        # bloquer la case arrière
+        head_x, head_y = self.snake.body[0]
+        back_pos = (head_x - self.snake.dx, head_y - self.snake.dy)
+        blocked.add(back_pos)
 
         return blocked
 
@@ -73,115 +100,47 @@ class Environment:
         path = self.compute_path()
         return path is not None and len(path) >= 2
     
-    def can_find_path_if_reversed(self):
-        """Vérifie si un chemin existe si on inverse le serpent."""
-        # Sauvegarder l'état actuel
-        old_body = self.snake.body.copy()
-        old_dx = self.snake.dx
-        old_dy = self.snake.dy
-        
-        # Inverser temporairement
-        self.snake.reverse()
-        
-        # Vérifier si un chemin existe
-        path = self.compute_path()
-        has_path = path is not None and len(path) >= 2
-        
-        # Restaurer l'état
-        self.snake.body = old_body
-        self.snake.dx = old_dx
-        self.snake.dy = old_dy
-        
-        return has_path
-
     def step(self, action=None):
         if self.time_left() <= 0:
             self.done = True
             return
-        
-        # -------------------------
-        # MODE AUTO
-        # -------------------------
-        if self.auto_mode:
-            # ÉTAPE 1 : Vérifier si on peut trouver un chemin
-            if not self.can_find_path_from_current_position():
-                # Pas de chemin dans la direction actuelle
-                # Vérifier si on peut trouver un chemin en inversant
-                if self.can_find_path_if_reversed():
-                    # Inverser le serpent
-                    self.snake.reverse()
-                    self.path = self.compute_path()
-                else:
-                    # Vraiment bloqué, game over
-                    self.done = True
-                    return
-            else:
-                # Recalculer le chemin
-                self.path = self.compute_path()
 
-            # ÉTAPE 2 : Vérifier qu'on a bien un chemin
+        # MODE AUTO
+        if self.auto_mode:
+            self.path = self.compute_path()
             if not self.path or len(self.path) < 2:
                 self.done = True
                 return
 
-            # ÉTAPE 3 : Prendre la prochaine case du chemin
             next_cell = self.path[1]
-            
             start = self.get_start()
-            dx = next_cell[0] - start[0]
-            dy = next_cell[1] - start[1]
-            action = (dx, dy)
-
-            # enlever la première case du chemin
+            action = (next_cell[0] - start[0], next_cell[1] - start[1])
             self.path.pop(0)
 
-        # -------------------------
         # MODE MANUEL
-        # -------------------------
         if action is None:
             return
 
         dx, dy = action
         self.snake.set_direction(dx, dy)
-        
-        # Calculer la prochaine position
-        next_pos = self.snake.next_position()
-        
-        # Vérifier si le mouvement va causer une collision
-        will_hit_wall = self.walls.is_wall(next_pos)
-        will_hit_self = next_pos in self.snake.body[1:-1]
-        
-        if will_hit_wall or will_hit_self:
-            # Collision détectée, vérifier si c'est une impasse
-            if self.snake.is_in_dead_end(self.walls.positions):
-                # C'est une impasse, inverser le serpent
-                self.snake.reverse()
-                # Recalculer la prochaine position après inversion
-                # En mode auto, on recalcule le chemin
-                if self.auto_mode:
-                    self.path = self.compute_path()
-                    if not self.path or len(self.path) < 2:
-                        self.done = True
-                        return
-                    # Ne pas bouger ce tour-ci, laisser le prochain step gérer
-                    return
-                else:
-                    # En mode manuel, on ne bouge pas ce tour-ci
-                    # Le joueur devra appuyer à nouveau sur une touche
-                    return
-            else:
-                # Ce n'est pas une impasse, c'est un vrai game over
-                self.done = True
-                return
-        
-        # Mouvement valide, exécuter
         self.snake.move()
 
-        # collision nourriture
-        if self.snake.position() == self.food.position():
+        head = self.snake.position()
+
+        # collision mur
+        if self.walls.is_wall(head):
+            self.done = True
+            return
+
+        # collision corps
+        if head in self.snake.body[1:]:
+            self.done = True
+            return
+
+        # nourriture
+        if head == self.food.position():
             self.score += 1
             self.food.respawn(self.snake.body, self.walls.positions)
 
-            # recalculer le chemin en mode auto
             if self.auto_mode:
                 self.path = self.compute_path()
