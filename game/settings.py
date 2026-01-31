@@ -1,13 +1,14 @@
 from enum import Enum
 
 WINDOW_SIZE = 650
-GRID_SIZE = 20
+GRID_SIZE = 25
 CELL_SIZE = WINDOW_SIZE // GRID_SIZE
 FPS = 15
 
 # couleurs
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
+GREY = (200, 200, 200)
 GREEN = (0, 255, 0)
 RED = (255, 0, 0)
 

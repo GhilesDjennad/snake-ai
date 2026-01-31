@@ -1,7 +1,7 @@
 from game.settings import *
 import pygame
 
-def draw(screen, env):
+def draw_game(screen, env):
     screen.fill(BLACK)
 
     # 1) murs
@@ -12,15 +12,14 @@ def draw(screen, env):
             (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
         )
 
-    # 2) chemin A* (si existant)
-    if env.auto_mode:
-        if hasattr(env, "path") and env.path:
-            for (x, y) in env.path:
-                pygame.draw.rect(
-                    screen,
-                    PATH_COLOR,
-                    (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-                )
+    # 2) chemin A* (si auto)
+    if env.auto_mode and hasattr(env, "path") and env.path:
+        for (x, y) in env.path:
+            pygame.draw.rect(
+                screen,
+                PATH_COLOR,
+                (x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+            )
 
     # 3) serpent
     for i, (x, y) in enumerate(env.snake.body):
@@ -38,15 +37,35 @@ def draw(screen, env):
         RED,
         (fx * CELL_SIZE, fy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
     )
-    
 
+    # 5) Score + Timer + Mode
     font = pygame.font.SysFont(None, 24)
-    
-    # Score + Timer
     score_text = font.render(f"Score: {env.score}", True, WHITE)
-    time_text  = font.render(f"Time: {int(env.time_left())}", True, WHITE)
+    time_text = font.render(f"Time: {int(env.time_left())}", True, WHITE)
+    mode_text = font.render(f"Mode: {'AUTO' if env.auto_mode else 'MANUAL'}", True, WHITE)
 
     screen.blit(score_text, (5, 5))
-    screen.blit(time_text, (120, 5))  # affiché juste à côté
-    
+    screen.blit(time_text, (120, 5))
+    screen.blit(mode_text, (5, WINDOW_SIZE - 25))
 
+
+def draw_menu(screen, selected="play"):
+    screen.fill(BLACK)
+    font_title = pygame.font.SysFont(None, 48)
+    font_item = pygame.font.SysFont(None, 36)
+
+    title = font_title.render("SNAKE AI", True, WHITE)
+    screen.blit(title, (WINDOW_SIZE//2 - title.get_width()//2, 100))
+
+    play_color = (255, 255, 0) if selected == "play" else (150, 150, 150) 
+    exit_color = (255, 255, 0) if selected == "exit" else (150, 150, 150)
+
+    play_text = font_item.render("PLAY", True, play_color)
+    exit_text = font_item.render("EXIT", True, exit_color)
+
+    screen.blit(play_text, (WINDOW_SIZE//2 - play_text.get_width()//2, 250))
+    screen.blit(exit_text, (WINDOW_SIZE//2 - exit_text.get_width()//2, 300))
+
+    font_small = pygame.font.SysFont(None, 20)
+    instruction = font_small.render("Use UP/DOWN to select, ENTER to confirm", True, WHITE)
+    screen.blit(instruction, (WINDOW_SIZE//2 - instruction.get_width()//2, 400))
