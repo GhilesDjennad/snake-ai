@@ -64,10 +64,16 @@ while running:
                     }
                     if event.key in direction_map:
                         player_action = direction_map[event.key]
+                        env.started = True
 
                 # Toggle auto/manuel
                 if event.key == pygame.K_a:
                     env.toggle_mode()
+                    if not env.auto_mode:
+                        # Quand on quitte le mode auto on garde la direction actuelle
+                        player_action = env.last_action
+                    else:
+                        env.started = True
                 
                 # Retour au menu (ESC)
                 if event.key == pygame.K_ESCAPE:
@@ -78,18 +84,19 @@ while running:
     # Logique du jeu
     # -------------------------
     if not in_menu and env is not None:
-        # Exécuter un step
-        if env.auto_mode:
-            env.step()
-        else:
-            env.step(player_action)
+        if env.started:
+            # Exécuter un step
+            if env.auto_mode:
+                env.step()
+            else:
+                env.step(player_action)
 
-        # Vérifier si le jeu est terminé
-        if env.done:
-            print(f"Game Over | Score: {env.score}")
-            # Retour au menu
-            in_menu = True
-            env = None
+            # Vérifier si le jeu est terminé
+            if env.done:
+                print(f"Game Over | Score: {env.score}")
+                # Retour au menu
+                in_menu = True
+                env = None
 
     if in_menu:
         draw_menu(screen, selected=menu_selected, grid_type=selected_grid_type)

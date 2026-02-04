@@ -28,6 +28,8 @@ class Environment:
                 break
 
         self.snake = Snake(sx, sy)
+        
+        self.last_action = (1, 0)
 
         # Génération du food
         self.food = Food(GRID_SIZE)
@@ -86,6 +88,8 @@ class Environment:
         return self.food.position()
     
     def step(self, action=None):
+        if not self.started:
+            return
         
         # MODE AUTO
         if self.auto_mode:
@@ -104,9 +108,10 @@ class Environment:
             return
 
         dx, dy = action
+        self.last_action = (dx, dy)
         self.snake.set_direction(dx, dy)
         
-        # Vérifier si on va manger AVANT de bouger
+        # Vérifier si on va manger avant de bouger
         head_x, head_y = self.snake.body[0]
         next_head = (head_x + dx, head_y + dy)
         will_eat = (next_head == self.food.position())
