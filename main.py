@@ -31,7 +31,7 @@ while running:
                 elif event.key == pygame.K_RETURN:
                     if menu_selected == "play":
                         # Lancer le jeu
-                        env = Environment(grid_type=GridType.SIMPLE)
+                        env = Environment()
                         player_action = (1, 0)
                         in_menu = False
                     else:

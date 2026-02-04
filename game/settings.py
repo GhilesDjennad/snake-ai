@@ -26,8 +26,6 @@ PATH_COLOR = (200, 200, 200)  # gris clair
 class GridType(Enum):
     SIMPLE = 1
     OBSTACLES = 2
-    
-MAX_TIMER = 60
 
 
 

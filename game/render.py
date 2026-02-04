@@ -38,16 +38,11 @@ def draw_game(screen, env):
         (fx * CELL_SIZE, fy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
     )
 
-    # 5) Score + Timer + Mode
+    # 5) Score
     font = pygame.font.SysFont(None, 24)
     score_text = font.render(f"Score: {env.score}", True, WHITE)
-    time_text = font.render(f"Time: {int(env.time_left())}", True, WHITE)
-    mode_text = font.render(f"Mode: {'AUTO' if env.auto_mode else 'MANUAL'}", True, WHITE)
 
     screen.blit(score_text, (5, 5))
-    screen.blit(time_text, (120, 5))
-    screen.blit(mode_text, (5, WINDOW_SIZE - 25))
-
 
 def draw_menu(screen, selected="play"):
     screen.fill(BLACK)

@@ -9,12 +9,14 @@ class Snake:
             return
         self.dx = dx
         self.dy = dy
-
-    def move(self):
+        
+    def move(self, grow=False):
         head_x, head_y = self.body[0]
         new_head = (head_x + self.dx, head_y + self.dy)
         self.body.insert(0, new_head)
-        self.body.pop()  # Taille fixe de 3
+        
+        if not grow:
+            self.body.pop()
 
     def position(self):
         return self.body[0]

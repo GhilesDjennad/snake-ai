@@ -1,15 +1,13 @@
 
 from game.snake import Snake
 from game.food import Food
-from game.settings import GRID_SIZE, MAX_TIMER, GridType
+from game.settings import GRID_SIZE, GridType
 from ai.astar import astar
 from game.grid.grid import Grid
 import random
-import time
-
 
 class Environment:
-    def __init__(self, grid_type=GridType.SIMPLE):
+    def __init__(self, grid_type=GridType.OBSTACLES):
         self.grid_type = grid_type
         self.auto_mode = False
         self.reset()
@@ -20,10 +18,6 @@ class Environment:
     def reset(self):
         self.grid = Grid(self.grid_type)
         self.walls = self.grid.walls
-        
-        # Timer
-        self.max_time = MAX_TIMER
-        self.start_time = time.time()
 
         while True:
             sx = random.randint(0, GRID_SIZE - 1)
@@ -62,11 +56,7 @@ class Environment:
 
             positions.append((px, py))
 
-        return True    
-        
-    def time_left(self):
-        elapsed = time.time() - self.start_time
-        return max(0, self.max_time - elapsed)
+        return True
 
     def compute_path(self):
         start = self.get_start()
@@ -95,16 +85,8 @@ class Environment:
     def get_target(self):
         return self.food.position()
     
-    def can_find_path_from_current_position(self):
-        """Vérifie si un chemin existe depuis la position actuelle."""
-        path = self.compute_path()
-        return path is not None and len(path) >= 2
-    
     def step(self, action=None):
-        if self.time_left() <= 0:
-            self.done = True
-            return
-
+        
         # MODE AUTO
         if self.auto_mode:
             self.path = self.compute_path()
@@ -123,7 +105,14 @@ class Environment:
 
         dx, dy = action
         self.snake.set_direction(dx, dy)
-        self.snake.move()
+        
+        # Vérifier si on va manger AVANT de bouger
+        head_x, head_y = self.snake.body[0]
+        next_head = (head_x + dx, head_y + dy)
+        will_eat = (next_head == self.food.position())
+        
+        # Déplacer le snake
+        self.snake.move(grow=will_eat)
 
         head = self.snake.position()
 
