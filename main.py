@@ -8,10 +8,12 @@ screen = pygame.display.set_mode((WINDOW_SIZE, WINDOW_SIZE))
 pygame.display.set_caption("Snake AI Game")
 clock = pygame.time.Clock()
 
+selected_grid_type = GridType.SIMPLE
+
 # États
 in_menu = True
 running = True
-menu_selected = "play"  # "play" ou "exit"
+menu_selected = "play"
 env = None
 player_action = (1, 0)
 
@@ -26,14 +28,28 @@ while running:
         if event.type == pygame.KEYDOWN:
             if in_menu:
                 # Navigation dans le menu
-                if event.key == pygame.K_UP or event.key == pygame.K_DOWN:
-                    menu_selected = "exit" if menu_selected == "play" else "play"
+                if event.key == pygame.K_UP:
+                    if menu_selected == "exit":
+                        menu_selected = "grid"
+                    elif menu_selected == "grid":
+                        menu_selected = "play"
+                elif event.key == pygame.K_DOWN:
+                    if menu_selected == "play":
+                        menu_selected = "grid"
+                    elif menu_selected == "grid":
+                        menu_selected = "exit"
                 elif event.key == pygame.K_RETURN:
                     if menu_selected == "play":
-                        # Lancer le jeu
-                        env = Environment()
+                        # Lancer le jeu avec le type de grille sélectionné
+                        env = Environment(grid_type=selected_grid_type)
                         player_action = (1, 0)
                         in_menu = False
+                    elif menu_selected == "grid":
+                        # Toggle le type de grille
+                        if selected_grid_type == GridType.SIMPLE:
+                            selected_grid_type = GridType.OBSTACLES
+                        else:
+                            selected_grid_type = GridType.SIMPLE
                     else:
                         running = False
             else:
@@ -76,7 +92,7 @@ while running:
             env = None
 
     if in_menu:
-        draw_menu(screen, selected=menu_selected)
+        draw_menu(screen, selected=menu_selected, grid_type=selected_grid_type)
     else:
         if env is not None:
             draw_game(screen, env)
