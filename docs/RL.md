@@ -164,41 +164,55 @@ C’est le fameux **ε-greedy** :
 
 ---
 
-## 📝 Étapes pour mettre en place le Q-Learning
+# Ce que j'ai fais jusqu'à maintenant
 
-### 1. Définir l’environnement RL
-- Identifier les états initiaux et terminaux
-- Déterminer quand un épisode commence et se termine
-- Associer les collisions et blocages à des états terminaux
 
-### 2. Définir l’espace des états
-- Choisir les informations locales observées autour de la tête
-- Combiner ces informations pour obtenir un nombre fini d’états (128)
-- S’assurer que les états sont indépendants de la taille de la grille
 
-### 3. Définir l’espace des actions
-- Actions relatives à la direction actuelle du serpent
-- Garantir que chaque action est toujours valide conceptuellement
+## 🧠 1. Classe `QLearningAgent` (ai/q_learning.py)
+L'agent constitue le "cerveau" du serpent. Il apprend par essais et erreurs.
 
-### 4. Concevoir la fonction de récompense
-- Récompenser la prise de nourriture
-- Pénaliser les collisions
-- Ajouter de légers bonus/malus pour guider le mouvement
+* **Initialisation** : Contient les hyperparamètres `alpha` (apprentissage), `gamma` (prévision) et `epsilon` (exploration).
+* **La Q-Table** : Un dictionnaire qui stocke la "qualité" de chaque action pour chaque état rencontré.
+* **`get_state`** : Récupère la perception de l'agent sur 7 bits (128 combinaisons) :
+    * **3 bits de danger** : Mur ou corps (Devant, Gauche, Droite).
+    * **4 bits de nourriture** : Position relative de la pomme (Haut, Bas, Gauche, Droite).
+* **`choose_action`** : Utilise la stratégie **Epsilon-Greedy** pour alterner entre exploration aléatoire et exploitation des connaissances.
+* **`get_move_from_action`** : Traduit l'action choisie (0, 1, 2) en vecteurs de déplacement absolus `(dx, dy)`.
+* **`update`** : Implémente l'**Équation de Bellman** pour mettre à jour la Q-Table après chaque action.
+* **Sauvegarde/Chargement** : Utilisation de `pickle` pour enregistrer le modèle dans des fichiers `.pkl`.
 
-### 5. Initialiser la Q-table
-- Créer une table associant chaque état à chaque action
-- Initialiser toutes les valeurs à zéro
+---
 
-### 6. Implémenter la politique d’exploration
-- Utiliser une stratégie ε-greedy
-- Réduire progressivement ε au fil des épisodes
+## 🌍 2. Moteur de Jeu (`game/environment.py`)
+L'environnement a été adapté pour fournir un feedback constant à l'IA.
 
-### 7. Entraîner l’agent
-- Lancer un grand nombre d’épisodes
-- Mettre à jour la Q-table à chaque action
-- Observer l’évolution des performances
+* **`get_distance_to_food`** : Calcule la distance de Manhattan entre la tête et la nourriture.
+* **`step_rl`** : Nouvelle méthode de contrôle dédiée à l'IA qui retourne un **Reward** :
+    * **Collision** : `-10` (Punition maximale).
+    * **Manger** : `+10` (Récompense maximale).
+    * **Se rapprocher** : `+1`.
+    * **S'éloigner** : `-1`.
+    * **Malus de survie** : `-0.1` par mouvement pour éviter les boucles infinies.
 
-### 8. Évaluer le comportement appris
-- Désactiver l’exploration
-- Tester l’agent sur différents types de grilles
-- Comparer les résultats avec le mode A*
+---
+
+## 🚀 3. Système d'Entraînement (`train.py`)
+Un nouveau point d'entrée pour forger l'intelligence du serpent.
+
+* **Mode "Headless"** : Entraînement sans interface graphique pour une vitesse de calcul maximale.
+* **Epsilon Decay** : Passage progressif d'un comportement 100% aléatoire à un comportement optimisé.
+* **Sauvegardes** : Automatisation de la création de points de sauvegarde tous les 1000 épisodes.
+
+---
+
+## 📂 4. Organisation du Projet
+* **`train.py`** : Placé à la racine pour lancer les sessions d'apprentissage.
+* **Dossier `models/`** : Création d'un répertoire dédié au stockage des fichiers `.pkl` (modèles finaux et intermédiaires).
+
+---
+
+## ✅ État d'avancement
+- [x] Architecture RL complète.
+- [x] Système de récompenses calibré.
+- [x] Script d'entraînement fonctionnel.
+- [x] Gestion de la persistance des données (Save/Load).

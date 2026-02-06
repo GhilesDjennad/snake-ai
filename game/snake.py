@@ -20,3 +20,6 @@ class Snake:
 
     def position(self):
         return self.body[0]
+    
+    def get_direction(self):
+        return (self.dx, self.dy)
