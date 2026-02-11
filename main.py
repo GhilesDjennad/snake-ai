@@ -1,14 +1,15 @@
 import pygame
 
 from game.environment import Environment
-from game.settings import WINDOW_SIZE, FPS, GridType
 from game.render import draw_game, draw_menu
 
 from game.rl_environment import RLEnvironment
 from ai.rl_controller import RLController
+from game.settings import WINDOW_WIDTH, WINDOW_HEIGHT, FPS, GridType
+
 
 pygame.init()
-screen = pygame.display.set_mode((WINDOW_SIZE, WINDOW_SIZE))
+screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 pygame.display.set_caption("Snake AI Game")
 clock = pygame.time.Clock()
 
@@ -151,7 +152,13 @@ while running:
         draw_menu(screen, selected=menu_selected, grid_type=selected_grid_type)
     else:
         if env is not None:
-            draw_game(screen, env)
+            current_mode = "MANUAL"
+            if env.auto_mode:
+                current_mode = "A*"
+            elif rl_enabled:
+                current_mode = "RL"
+
+            draw_game(screen, env, grid_type=selected_grid_type, mode=current_mode)
 
     pygame.display.flip()
 

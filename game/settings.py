@@ -1,31 +1,39 @@
 from enum import Enum
 
-WINDOW_SIZE = 650
+# -------------------------
+# Layout
+# -------------------------
 GRID_SIZE = 25
-CELL_SIZE = WINDOW_SIZE // GRID_SIZE
+
+GAME_SIZE = 650          # zone carrée à gauche (grille)
+SIDEBAR_WIDTH = 260      # barre à droite
+WINDOW_WIDTH = GAME_SIZE + SIDEBAR_WIDTH
+WINDOW_HEIGHT = GAME_SIZE
+
+CELL_SIZE = GAME_SIZE // GRID_SIZE
 FPS = 15
 
-# couleurs
-BLACK = (0, 0, 0)
-WHITE = (255, 255, 255)
-GREY = (200, 200, 200)
-GREEN = (0, 255, 0)
-RED = (255, 0, 0)
+# -------------------------
+# Colors (palette sombre propre)
+# -------------------------
+BG = (12, 14, 18)            # fond global
+PANEL_BG = (18, 22, 30)      # sidebar
+PANEL_BORDER = (35, 40, 55)
 
-# couleur des murs
-WALL_COLOR = (100, 100, 100)
+TEXT = (230, 232, 240)
+TEXT_MUTED = (160, 165, 180)
+ACCENT = (80, 170, 255)
 
-# couleurs du serpent
-SNAKE_HEAD_COLOR = (0, 100, 0)   # vert plus foncé
-SNAKE_BODY_COLOR = (0, 180, 0)   # vert plus clair
+WALL_COLOR = (70, 75, 90)
 
-# couleur du chemin retrouvé
-PATH_COLOR = (200, 200, 200)  # gris clair
+SNAKE_HEAD_COLOR = (60, 220, 140)
+SNAKE_BODY_COLOR = (35, 160, 105)
+
+FOOD_COLOR = (255, 90, 110)
+
+PATH_COLOR = (40, 45, 60)    # chemin A* discret
 
 # type de la grille
 class GridType(Enum):
     SIMPLE = 1
     OBSTACLES = 2
-
-
-
