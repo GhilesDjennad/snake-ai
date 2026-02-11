@@ -30,6 +30,8 @@ class Environment:
         self.snake = Snake(sx, sy)
         
         self.last_action = (1, 0)
+        self.snake.set_direction(1, 0)
+
 
         # Génération du food
         self.food = Food(GRID_SIZE)
@@ -138,61 +140,3 @@ class Environment:
 
             if self.auto_mode:
                 self.path = self.compute_path()
-    
-    def get_distance_to_food(self):
-        head = self.snake.position()
-        food = self.food.position()
-        return abs(head[0] - food[0]) + abs(head[1] - food[1])
-    
-    def step_rl(self, action_idx):
-        # Etat initiale avant le mouvement
-        old_dist = self.get_distance_to_food()
-        
-        # Convertir l'index RL en direction (dx, dy)
-        current_dx, current_dy = self.snake.get_direction()
-        if action_idx == 0: # GAUCHE
-            new_dir = (current_dy, -current_dx)
-        elif action_idx == 1: # TOUT DROIT
-            new_dir = (current_dx, current_dy)
-        else: # DROITE
-            new_dir = (-current_dy, current_dx)
-            
-        # Appliquer le mouvement
-        self.snake.set_direction(*new_dir)
-        
-        # On regarde si la prochaine case contient la nourriture
-        head_x, head_y = self.snake.position()
-        next_head = (head_x + new_dir[0], head_y + new_dir[1])
-        will_eat = (next_head == self.food.position())
-        
-        self.snake.move(grow=will_eat)
-        
-        head = self.snake.position()
-        
-        # Calcul de la récompense (Reward)
-        reward = 0
-        
-        # Collision (La mort)
-        if self.walls.is_wall(head) or head in self.snake.body[1:]:
-            self.done = True
-            reward = -10
-        
-        # Nourriture (Le succès)
-        elif head == self.food.position():
-            self.score += 1
-            self.food.respawn(self.snake.body, self.walls.positions)
-            reward = 10
-            
-        # Mouvement simple (L'effort)
-        else:
-            new_dist = self.get_distance_to_food()
-            if new_dist < old_dist:
-                reward = 1 # Se rapproche du food
-            else:
-                reward = -1 # S'éloigne du food
-                
-            # Petit malus de temps pour éviter les boucles infinies
-            reward -= 0.1
-        
-        return reward
-        
