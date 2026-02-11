@@ -5,7 +5,7 @@ from ai.q_learning import QLearningAgent
 def eval_model(episodes=50):
     env = RLEnvironment(grid_type=GridType.SIMPLE, max_steps=500)
     agent = QLearningAgent(alpha=0.1, gamma=0.9, epsilon=0.0)  # exploitation
-    agent.load("q_table_simple.pkl")
+    agent.load("q_table_best.pkl")
 
     scores = []
     for _ in range(episodes):

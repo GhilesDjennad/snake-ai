@@ -1,21 +1,30 @@
 # train_rl.py
+from collections import deque
+
 from game.rl_environment import RLEnvironment
 from game.settings import GridType
 from ai.q_learning import QLearningAgent
 
 
 def train():
-    env = RLEnvironment(grid_type=GridType.SIMPLE, max_steps=500)
+    env = RLEnvironment(grid_type=GridType.SIMPLE, max_steps=800)
     agent = QLearningAgent(alpha=0.1, gamma=0.9, epsilon=1.0)
 
-    episodes = 2000
+    max_episodes = 20000
     epsilon_decay = 0.995
-    min_epsilon = 0.05
+    min_epsilon = 0.02
 
-    print("🐍 Training Q-Learning (SIMPLE grid)")
-    print(f"Episodes: {episodes}")
+    window = 100
+    scores = deque(maxlen=window)
 
-    for ep in range(1, episodes + 1):
+    best_avg = float("-inf")
+    patience = 3000
+    no_improve = 0
+
+    print("🐍 Training Q-Learning (PRO) | SIMPLE grid")
+    print(f"Episodes max: {max_episodes} | window={window} | patience={patience}")
+
+    for ep in range(1, max_episodes + 1):
         state = env.reset()
         done = False
         total_reward = 0.0
@@ -33,14 +42,31 @@ def train():
         if agent.epsilon > min_epsilon:
             agent.epsilon *= epsilon_decay
 
-        # log simple
-        if ep % 100 == 0:
-            print(f"Ep {ep:4d} | score={env.env.score:2d} | "
-                  f"total_reward={total_reward:7.2f} | epsilon={agent.epsilon:.3f} | "
-                  f"Q_states={len(agent.q_table)}")
+        scores.append(env.env.score)
+        avg = sum(scores) / len(scores)
 
-    agent.save("q_table_simple.pkl")
-    print("✅ Done. Saved models/q_table_simple.pkl")
+        # sauvegarde best model
+        if len(scores) == window and avg > best_avg:
+            best_avg = avg
+            no_improve = 0
+            agent.save("q_table_best.pkl")
+            print(f"🏆 New best avg={best_avg:.2f} at ep {ep} | saved q_table_best.pkl")
+        else:
+            no_improve += 1
+
+        # log régulier
+        if ep % 200 == 0:
+            print(f"Ep {ep:5d} | last_score={env.env.score:3d} | "
+                  f"avg({len(scores):3d})={avg:6.2f} | eps={agent.epsilon:.3f} | "
+                  f"Q_states={len(agent.q_table):3d} | no_improve={no_improve}")
+
+        # early stop
+        if len(scores) == window and no_improve >= patience:
+            print(f"✅ Early stop at ep {ep} | best_avg={best_avg:.2f}")
+            break
+
+    agent.save("q_table_final.pkl")
+    print("💾 Saved models/q_table_final.pkl")
 
 
 if __name__ == "__main__":
