@@ -7,6 +7,7 @@ from game.rl_environment import RLEnvironment
 from ai.rl_controller import RLController
 from game.settings import WINDOW_WIDTH, WINDOW_HEIGHT, FPS, GridType
 
+from stats_db import start_game, end_game
 
 pygame.init()
 screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
@@ -20,6 +21,11 @@ in_menu = True
 running = True
 menu_selected = "play"
 env = None
+
+# DB session
+session = None
+steps_in_game = 0
+
 player_action = (1, 0)
 
 # RL mode (exclusif avec A*)
@@ -35,11 +41,35 @@ def reset_modes():
     rl_controller = None
 
 
+def current_algo(env, rl_enabled: bool) -> str:
+    if env is None:
+        return "MANUAL"
+    if rl_enabled:
+        return "RL"
+    if env.auto_mode:
+        return "A*"
+    return "MANUAL"
+
+
+def close_session_if_needed(final_score: int = 0):
+    """Sauvegarde en base si une session est ouverte."""
+    global session, steps_in_game
+    if session is not None:
+        try:
+            end_game(session, final_score=final_score, steps=steps_in_game)
+        except Exception as e:
+            print(f"⚠️ DB end_game error: {e}")
+        session = None
+
+
 while running:
     clock.tick(FPS)
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
+            # si on quitte en plein jeu, on sauvegarde quand même
+            if env is not None and session is not None:
+                close_session_if_needed(final_score=env.score)
             running = False
 
         if event.type == pygame.KEYDOWN:
@@ -57,9 +87,16 @@ while running:
                         menu_selected = "exit"
                 elif event.key == pygame.K_RETURN:
                     if menu_selected == "play":
+                        # démarrer une nouvelle partie
                         env = Environment(grid_type=selected_grid_type)
                         player_action = (1, 0)
                         in_menu = False
+
+                        # DB: nouvelle session
+                        steps_in_game = 0
+                        grid_name = "SIMPLE" if selected_grid_type == GridType.SIMPLE else "OBSTACLES"
+                        session = start_game(grid_type=grid_name, algo="MANUAL")
+
                         reset_modes()
 
                     elif menu_selected == "grid":
@@ -69,6 +106,7 @@ while running:
                             else GridType.SIMPLE
                         )
                     else:
+                        # quitter depuis le menu
                         running = False
 
             else:
@@ -87,6 +125,8 @@ while running:
                     if event.key in direction_map:
                         player_action = direction_map[event.key]
                         env.started = True
+                        if session:
+                            session.algo = "MANUAL"
 
                 # A => toggle A* (exclusive)
                 if event.key == pygame.K_a:
@@ -94,11 +134,15 @@ while running:
                         # disable A* => manual
                         env.auto_mode = False
                         player_action = env.last_action
+                        if session:
+                            session.algo = "MANUAL"
                     else:
                         # enable A* => disable RL
                         reset_modes()
                         env.auto_mode = True
                         env.started = True
+                        if session:
+                            session.algo = "A*"
 
                 # R => toggle RL (exclusive)
                 if event.key == pygame.K_r:
@@ -106,23 +150,30 @@ while running:
                         # disable RL => manual
                         reset_modes()
                         player_action = env.last_action
+                        if session:
+                            session.algo = "MANUAL"
                     else:
                         # enable RL => disable A*
                         env.auto_mode = False
 
-                        # init RL wrapper + controller
                         try:
                             rl_env = RLEnvironment(grid_type=selected_grid_type, max_steps=5000)
                             rl_env.env = env  # reuse current game env
                             rl_controller = RLController("q_table_best.pkl")
                             rl_enabled = True
                             env.started = True
+                            if session:
+                                session.algo = "RL"
                         except FileNotFoundError as e:
                             print(f"⚠️ {e}")
                             reset_modes()
+                            if session:
+                                session.algo = "MANUAL"
 
-                # ESC => back to menu
+                # ESC => back to menu (sauvegarde la partie en DB)
                 if event.key == pygame.K_ESCAPE:
+                    close_session_if_needed(final_score=env.score)
+
                     in_menu = True
                     env = None
                     reset_modes()
@@ -139,8 +190,15 @@ while running:
         else:
             env.step(player_action)
 
+        # DB: compter les pas
+        steps_in_game += 1
+
         if env.done:
             print(f"Game Over | Score: {env.score}")
+
+            # DB: sauvegarder la partie
+            close_session_if_needed(final_score=env.score)
+
             in_menu = True
             env = None
             reset_modes()
@@ -152,12 +210,7 @@ while running:
         draw_menu(screen, selected=menu_selected, grid_type=selected_grid_type)
     else:
         if env is not None:
-            current_mode = "MANUAL"
-            if env.auto_mode:
-                current_mode = "A*"
-            elif rl_enabled:
-                current_mode = "RL"
-
+            current_mode = current_algo(env, rl_enabled)
             draw_game(screen, env, grid_type=selected_grid_type, mode=current_mode)
 
     pygame.display.flip()
