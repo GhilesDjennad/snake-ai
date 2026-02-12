@@ -7,7 +7,7 @@ from game.rl_environment import RLEnvironment
 from ai.rl_controller import RLController
 from game.settings import WINDOW_WIDTH, WINDOW_HEIGHT, FPS, GridType
 
-from stats_db import start_game, end_game
+from database.stats_db import start_game, end_game
 
 pygame.init()
 screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
@@ -58,7 +58,7 @@ def close_session_if_needed(final_score: int = 0):
         try:
             end_game(session, final_score=final_score, steps=steps_in_game)
         except Exception as e:
-            print(f"⚠️ DB end_game error: {e}")
+            print(f"DB end_game error: {e}")
         session = None
 
 
@@ -159,13 +159,13 @@ while running:
                         try:
                             rl_env = RLEnvironment(grid_type=selected_grid_type, max_steps=5000)
                             rl_env.env = env 
-                            rl_controller = RLController("q_table_simple.pkl")
+                            rl_controller = RLController("q_table.pkl")
                             rl_enabled = True
                             env.started = True
                             if session:
                                 session.algo = "RL"
                         except FileNotFoundError as e:
-                            print(f"⚠️ {e}")
+                            print(f"{e}")
                             reset_modes()
                             if session:
                                 session.algo = "MANUAL"

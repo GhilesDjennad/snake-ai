@@ -1,4 +1,3 @@
-# compare_astar_vs_rl_all.py
 # Lance 50 parties A* + 50 parties RL sur SIMPLE et OBSTACLES,
 # écrit un seul CSV et génère 1 graphe global (4 barres).
 
@@ -13,7 +12,7 @@ from ai.q_learning import QLearningAgent
 
 N_GAMES = 50
 MAX_STEPS = 5000
-MODEL_NAME = "q_table_simple.pkl"  # dans models/
+MODEL_NAME = "q_table.pkl"  # dans models/
 CSV_PATH = "logs/compare_all.csv"
 PLOT_PATH = "plots/compare_all_mean_bar.png"
 

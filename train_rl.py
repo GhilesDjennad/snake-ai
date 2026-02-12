@@ -7,7 +7,7 @@ from game.settings import GridType
 
 
 def train():
-    print("🐍 Training Q-Learning (SIMPLE grid)")
+    print("Training Q-Learning (SIMPLE grid)")
 
     # --------------------------------------------------
     # Environment + agent
@@ -24,9 +24,7 @@ def train():
     epsilon_decay = 0.995
     min_epsilon = 0.05
 
-    # --------------------------------------------------
     # Logging CSV
-    # --------------------------------------------------
     os.makedirs("logs", exist_ok=True)
     csv_path = "logs/rl_train.csv"
 
@@ -43,17 +41,13 @@ def train():
         "q_states"
     ])
 
-    print(f"📄 Logging -> {csv_path}")
+    print(f"Logging -> {csv_path}")
 
-    # --------------------------------------------------
     # Rolling average stats
-    # --------------------------------------------------
     scores_window = []
     window_size = 100
 
-    # --------------------------------------------------
     # Training loop
-    # --------------------------------------------------
     for ep in range(1, episodes + 1):
 
         state = env.reset()
@@ -64,10 +58,9 @@ def train():
 
         while not done:
             action = agent.choose_action(state)
-
-            # IMPORTANT : env.step retourne StepOutput
+            
             out = env.step(action)
-
+            
             agent.update(
                 state,
                 action,
@@ -83,18 +76,14 @@ def train():
 
         score = env.env.score
 
-        # --------------------------------------------------
         # Rolling average
-        # --------------------------------------------------
         scores_window.append(score)
         if len(scores_window) > window_size:
             scores_window.pop(0)
 
         avg_score = sum(scores_window) / len(scores_window)
 
-        # --------------------------------------------------
         # CSV write
-        # --------------------------------------------------
         writer.writerow([
             ep,
             score,
@@ -107,15 +96,11 @@ def train():
 
         csv_file.flush()
 
-        # --------------------------------------------------
         # Epsilon decay
-        # --------------------------------------------------
         if agent.epsilon > min_epsilon:
             agent.epsilon *= epsilon_decay
 
-        # --------------------------------------------------
         # Console display
-        # --------------------------------------------------
         if ep % 100 == 0:
             print(
                 f"Ep {ep:4d} | "
@@ -128,14 +113,12 @@ def train():
 
     csv_file.close()
 
-    # --------------------------------------------------
     # Save model
-    # --------------------------------------------------
     os.makedirs("models", exist_ok=True)
-    agent.save("q_table_simple.pkl")
+    agent.save("q_table.pkl")
 
-    print("💾 Model saved -> models/q_table_simple.pkl")
-    print("✅ Training finished")
+    print("Model saved -> models/q_table.pkl")
+    print("Training finished")
 
 
 if __name__ == "__main__":

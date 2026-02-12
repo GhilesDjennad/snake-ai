@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 import os
 
-DB_PATH = "data/saves.db"
+DB_PATH = "database/saves.db"
 
 
 def get_conn():
