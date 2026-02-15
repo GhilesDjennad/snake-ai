@@ -34,7 +34,7 @@ def save_plot(fig, filename):
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, filename)
     fig.savefig(path, dpi=160, bbox_inches="tight")
-    print(f"✅ Saved: {path}")
+    print(f"Saved: {path}")
 
 
 def plot_line(x, y, title, xlabel, ylabel, filename):
@@ -50,7 +50,7 @@ def plot_line(x, y, title, xlabel, ylabel, filename):
 
 def main():
     if not os.path.exists(CSV_PATH):
-        print(f"❌ CSV introuvable: {CSV_PATH}")
+        print(f"CSV introuvable: {CSV_PATH}")
         print("Lance d'abord: python train_rl.py")
         return
 
@@ -98,7 +98,7 @@ def main():
         "06_q_states.png"
     )
 
-    print("\n📌 Graphes générés dans le dossier: plots/")
+    print("\nGraphes générés dans le dossier: plots/")
 
 
 if __name__ == "__main__":

@@ -159,7 +159,7 @@ while running:
                         try:
                             rl_env = RLEnvironment(grid_type=selected_grid_type, max_steps=5000)
                             rl_env.env = env 
-                            rl_controller = RLController("q_table.pkl")
+                            rl_controller = RLController(grid_type=selected_grid_type)
                             rl_enabled = True
                             env.started = True
                             if session:
