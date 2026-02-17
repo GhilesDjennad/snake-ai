@@ -1,20 +1,89 @@
+"""
+Génération de graphes d'entraînement RL (Q-Learning) à partir des logs CSV.
+
+Objectif :
+----------
+Ce script lit les fichiers CSV produits par `train_rl.py` et génère des graphes
+dans le dossier `plots/`.
+
+Le script génère :
+-----------------
+1) Des graphes séparés pour chaque grille (simple | maze)
+2) Des graphes comparatifs (simple vs maze) sur les métriques principales
+
+Fichiers attendus (par défaut) :
+--------------------------------
+- logs/rl_train_simple.csv
+- logs/rl_train_maze.csv
+
+Sortie :
+--------
+- plots/simple_*.png
+- plots/maze_*.png
+- plots/compare_*.png
+
+Utilisation :
+------------
+    python plot_training.py
+"""
+
 import os
 import csv
 import matplotlib.pyplot as plt
+from dataclasses import dataclass
+from typing import List, Optional
 
 
-CSV_PATH = "logs/rl_train.csv"
+# ==================================================
+# Configuration
+# ==================================================
+LOG_SIMPLE = "logs/rl_train_simple.csv"
+LOG_MAZE = "logs/rl_train_maze.csv"
 OUT_DIR = "plots"
 
 
-def read_csv(path):
-    episodes = []
-    scores = []
-    total_rewards = []
-    steps = []
-    epsilons = []
-    avg100 = []
-    q_states = []
+@dataclass
+class TrainingLog:
+    """Structure pratique pour manipuler les colonnes d'un log d'entraînement."""
+    episodes: List[int]
+    scores: List[float]
+    total_rewards: List[float]
+    steps: List[float]
+    epsilons: List[float]
+    avg100: List[float]
+    q_states: List[float]
+
+
+def read_csv(path: str) -> TrainingLog:
+    """
+    Lit un fichier CSV de log d'entraînement et retourne ses séries.
+
+    Le CSV doit contenir les colonnes :
+    - episode
+    - score
+    - total_reward
+    - steps
+    - epsilon
+    - avg_score_100
+    - q_states
+
+    Parameters
+    ----------
+    path : str
+        Chemin du fichier CSV.
+
+    Returns
+    -------
+    TrainingLog
+        Les séries extraites du fichier.
+    """
+    episodes: List[int] = []
+    scores: List[float] = []
+    total_rewards: List[float] = []
+    steps: List[float] = []
+    epsilons: List[float] = []
+    avg100: List[float] = []
+    q_states: List[float] = []
 
     with open(path, newline="") as f:
         reader = csv.DictReader(f)
@@ -27,17 +96,50 @@ def read_csv(path):
             avg100.append(float(row["avg_score_100"]))
             q_states.append(float(row["q_states"]))
 
-    return episodes, scores, total_rewards, steps, epsilons, avg100, q_states
+    return TrainingLog(
+        episodes=episodes,
+        scores=scores,
+        total_rewards=total_rewards,
+        steps=steps,
+        epsilons=epsilons,
+        avg100=avg100,
+        q_states=q_states
+    )
 
 
-def save_plot(fig, filename):
+def save_plot(fig, filename: str):
+    """
+    Sauvegarde une figure matplotlib dans le dossier OUT_DIR.
+
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+        Figure à sauvegarder.
+
+    filename : str
+        Nom du fichier image (ex: "simple_score.png")
+    """
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, filename)
     fig.savefig(path, dpi=160, bbox_inches="tight")
     print(f"Saved: {path}")
 
 
-def plot_line(x, y, title, xlabel, ylabel, filename):
+def plot_line(x, y, title: str, xlabel: str, ylabel: str, filename: str):
+    """
+    Trace une courbe simple et la sauvegarde.
+
+    Parameters
+    ----------
+    x, y : list
+        Données (x = episodes, y = métrique)
+    title : str
+        Titre du graphe
+    xlabel, ylabel : str
+        Labels des axes
+    filename : str
+        Nom du fichier de sortie (dans OUT_DIR)
+    """
     fig = plt.figure()
     plt.plot(x, y)
     plt.title(title)
@@ -48,55 +150,154 @@ def plot_line(x, y, title, xlabel, ylabel, filename):
     plt.close(fig)
 
 
+def plot_compare(
+    x1, y1, label1: str,
+    x2, y2, label2: str,
+    title: str, xlabel: str, ylabel: str,
+    filename: str
+):
+    """
+    Trace deux courbes sur le même graphe pour comparaison.
+
+    Parameters
+    ----------
+    x1, y1 : list
+        Série 1 (ex: simple)
+    label1 : str
+        Label légende de la série 1
+    x2, y2 : list
+        Série 2 (ex: maze)
+    label2 : str
+        Label légende de la série 2
+    title, xlabel, ylabel : str
+        Informations du graphe
+    filename : str
+        Nom du fichier de sortie
+    """
+    fig = plt.figure()
+    plt.plot(x1, y1, label=label1)
+    plt.plot(x2, y2, label=label2)
+    plt.title(title)
+    plt.xlabel(xlabel)
+    plt.ylabel(ylabel)
+    plt.grid(True, alpha=0.25)
+    plt.legend()
+    save_plot(fig, filename)
+    plt.close(fig)
+
+
+def maybe_load(path: str) -> Optional[TrainingLog]:
+    """
+    Charge un log si le fichier existe, sinon retourne None.
+    """
+    if not os.path.exists(path):
+        return None
+    return read_csv(path)
+
+
 def main():
-    if not os.path.exists(CSV_PATH):
-        print(f"CSV introuvable: {CSV_PATH}")
-        print("Lance d'abord: python train_rl.py")
+    """
+    Point d'entrée :
+    - charge les 2 logs si disponibles
+    - génère graphes par grille
+    - génère graphes comparatifs si les deux sont présents
+    """
+    simple = maybe_load(LOG_SIMPLE)
+    maze = maybe_load(LOG_MAZE)
+
+    if simple is None and maze is None:
+        print("Aucun log trouvé.")
+        print(f"Attendus : {LOG_SIMPLE} et/ou {LOG_MAZE}")
+        print("Lance d'abord: python train_rl.py --grid simple|maze|both")
         return
 
-    x, score, total_reward, steps, eps, avg100, q_states = read_csv(CSV_PATH)
+    # ==================================================
+    # Graphes individuels
+    # ==================================================
+    def per_grid(prefix: str, log: TrainingLog):
+        plot_line(
+            log.episodes, log.scores,
+            f"RL Training ({prefix.upper()}) - Score par épisode",
+            "Episode", "Score",
+            f"{prefix}_01_score_per_episode.png"
+        )
 
-    plot_line(
-        x, score,
-        "RL Training - Score par episode",
-        "Episode", "Score",
-        "01_score_per_episode.png"
-    )
+        plot_line(
+            log.episodes, log.avg100,
+            f"RL Training ({prefix.upper()}) - Moyenne glissante (100 épisodes)",
+            "Episode", "Avg Score (100)",
+            f"{prefix}_02_avg100_score.png"
+        )
 
-    plot_line(
-        x, avg100,
-        "RL Training - Moyenne glissante (100 episodes)",
-        "Episode", "Avg Score (100)",
-        "02_avg100_score.png"
-    )
+        plot_line(
+            log.episodes, log.total_rewards,
+            f"RL Training ({prefix.upper()}) - Reward total par épisode",
+            "Episode", "Total Reward",
+            f"{prefix}_03_total_reward.png"
+        )
 
-    plot_line(
-        x, total_reward,
-        "RL Training - Reward total par episode",
-        "Episode", "Total Reward",
-        "03_total_reward.png"
-    )
+        plot_line(
+            log.episodes, log.epsilons,
+            f"RL Training ({prefix.upper()}) - Epsilon (exploration)",
+            "Episode", "Epsilon",
+            f"{prefix}_04_epsilon.png"
+        )
 
-    plot_line(
-        x, eps,
-        "RL Training - Epsilon (exploration) par episode",
-        "Episode", "Epsilon",
-        "04_epsilon.png"
-    )
+        plot_line(
+            log.episodes, log.steps,
+            f"RL Training ({prefix.upper()}) - Steps par épisode",
+            "Episode", "Steps",
+            f"{prefix}_05_steps.png"
+        )
 
-    plot_line(
-        x, steps,
-        "RL Training - Steps par episode",
-        "Episode", "Steps",
-        "05_steps.png"
-    )
+        plot_line(
+            log.episodes, log.q_states,
+            f"RL Training ({prefix.upper()}) - Nombre d'états dans la Q-table",
+            "Episode", "Q States",
+            f"{prefix}_06_q_states.png"
+        )
 
-    plot_line(
-        x, q_states,
-        "RL Training - Nombre d'etats dans la Q-table",
-        "Episode", "Q States",
-        "06_q_states.png"
-    )
+    if simple is not None:
+        per_grid("simple", simple)
+
+    if maze is not None:
+        per_grid("maze", maze)
+
+    # ==================================================
+    # Graphes comparatifs (si les deux logs existent)
+    # ==================================================
+    if simple is not None and maze is not None:
+        plot_compare(
+            simple.episodes, simple.avg100, "Simple",
+            maze.episodes, maze.avg100, "Maze",
+            "Comparison - Avg Score (100) : Simple vs Maze",
+            "Episode", "Avg Score (100)",
+            "compare_01_avg100.png"
+        )
+
+        plot_compare(
+            simple.episodes, simple.total_rewards, "Simple",
+            maze.episodes, maze.total_rewards, "Maze",
+            "Comparison - Total Reward : Simple vs Maze",
+            "Episode", "Total Reward",
+            "compare_02_total_reward.png"
+        )
+
+        plot_compare(
+            simple.episodes, simple.q_states, "Simple",
+            maze.episodes, maze.q_states, "Maze",
+            "Comparison - Q-table size : Simple vs Maze",
+            "Episode", "Q States",
+            "compare_03_q_states.png"
+        )
+
+        plot_compare(
+            simple.episodes, simple.steps, "Simple",
+            maze.episodes, maze.steps, "Maze",
+            "Comparison - Steps per episode : Simple vs Maze",
+            "Episode", "Steps",
+            "compare_04_steps.png"
+        )
 
     print("\nGraphes générés dans le dossier: plots/")
 

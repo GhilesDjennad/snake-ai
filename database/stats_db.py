@@ -1,25 +1,85 @@
+"""
+Module de gestion des statistiques de jeu via une base de données SQLite.
+
+Rôle :
+------
+Ce module permet de :
+- enregistrer les parties jouées (score, durée, algo utilisé…)
+- suivre les performances (RL vs A* vs Manuel)
+- récupérer des statistiques (top scores, moyennes…)
+
+Base de données :
+-----------------
+Fichier SQLite : database/saves.db
+
+Table principale : games
+Colonnes :
+- id            : identifiant unique
+- started_at    : date/heure de début
+- finished_at   : date/heure de fin
+- grid_type     : type de grille (SIMPLE | OBSTACLES)
+- algo          : algorithme utilisé (MANUAL | A* | RL)
+- score         : score final
+- steps         : nombre d'actions effectuées
+- duration_ms   : durée de la partie en millisecondes
+
+Utilisation typique :
+--------------------
+session = start_game("SIMPLE", "RL")
+
+# pendant le jeu...
+end_game(session, final_score=10, steps=120)
+
+scores = top_scores()
+stats = avg_by_algo()
+"""
+
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List, Tuple
 import os
 
+# Chemin du fichier SQLite
 DB_PATH = "database/saves.db"
 
 
-def get_conn():
+def get_conn() -> sqlite3.Connection:
+    """
+    Crée et retourne une connexion à la base SQLite.
+
+    Actions effectuées :
+    -------------------
+    - Crée le dossier database/ si nécessaire
+    - Active les contraintes de clé étrangère
+    - Active le mode WAL pour de meilleures performances en lecture/écriture concurrentes
+
+    Returns
+    -------
+    sqlite3.Connection
+        Connexion prête à l'emploi
+    """
     db_dir = os.path.dirname(DB_PATH)
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
 
     conn = sqlite3.connect(DB_PATH)
+
+    # Activation des contraintes et optimisations
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute("PRAGMA journal_mode = WAL;")
+
     return conn
 
 
-
 def init_db():
+    """
+    Initialise la base de données si elle n'existe pas.
+
+    Crée :
+    - la table games
+    - les index pour optimiser les requêtes
+    """
     with get_conn() as conn:
         conn.execute("""
         CREATE TABLE IF NOT EXISTS games (
@@ -33,6 +93,8 @@ def init_db():
             duration_ms INTEGER NOT NULL DEFAULT 0
         );
         """)
+
+        # Index pour accélérer les recherches
         conn.execute("CREATE INDEX IF NOT EXISTS idx_games_started_at ON games(started_at);")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_games_algo ON games(algo);")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_games_grid_algo ON games(grid_type, algo);")
@@ -40,6 +102,29 @@ def init_db():
 
 @dataclass
 class GameSession:
+    """
+    Représente une session de jeu en cours.
+
+    Attributes
+    ----------
+    started_at : datetime
+        Moment de début de la partie
+
+    grid_type : str
+        Type de grille (SIMPLE / OBSTACLES)
+
+    algo : str
+        Algorithme utilisé (MANUAL / A* / RL)
+
+    game_id : int | None
+        ID dans la base de données
+
+    steps : int
+        Nombre d'actions effectuées
+
+    score : int
+        Score courant
+    """
     started_at: datetime
     grid_type: str
     algo: str
@@ -49,21 +134,61 @@ class GameSession:
 
 
 def start_game(grid_type: str, algo: str) -> GameSession:
+    """
+    Démarre une nouvelle partie et l'enregistre en base.
+
+    Parameters
+    ----------
+    grid_type : str
+        Type de grille
+
+    algo : str
+        Algorithme utilisé
+
+    Returns
+    -------
+    GameSession
+        Objet représentant la session active
+    """
     init_db()
     started = datetime.now()
 
     with get_conn() as conn:
         cur = conn.execute(
-            "INSERT INTO games(started_at, grid_type, algo, score, steps, duration_ms) VALUES(?,?,?,?,?,?)",
+            """
+            INSERT INTO games(started_at, grid_type, algo, score, steps, duration_ms)
+            VALUES(?,?,?,?,?,?)
+            """,
             (started.isoformat(timespec="seconds"), grid_type, algo, 0, 0, 0)
         )
         game_id = cur.lastrowid
 
-    return GameSession(started_at=started, grid_type=grid_type, algo=algo, game_id=game_id)
+    return GameSession(
+        started_at=started,
+        grid_type=grid_type,
+        algo=algo,
+        game_id=game_id
+    )
 
 
 def end_game(session: GameSession, final_score: int, steps: int):
+    """
+    Termine une partie et met à jour ses statistiques.
+
+    Parameters
+    ----------
+    session : GameSession
+        Session en cours
+
+    final_score : int
+        Score final obtenu
+
+    steps : int
+        Nombre total d'actions effectuées
+    """
     finished = datetime.now()
+
+    # Calcul de la durée en millisecondes
     duration_ms = int((finished - session.started_at).total_seconds() * 1000)
 
     with get_conn() as conn:
@@ -71,11 +196,38 @@ def end_game(session: GameSession, final_score: int, steps: int):
             UPDATE games
             SET finished_at = ?, score = ?, steps = ?, duration_ms = ?
             WHERE id = ?
-        """, (finished.isoformat(timespec="seconds"), int(final_score), int(steps), duration_ms, session.game_id))
+        """, (
+            finished.isoformat(timespec="seconds"),
+            int(final_score),
+            int(steps),
+            duration_ms,
+            session.game_id
+        ))
 
 
-# --- petites fonctions utiles (optionnelles) ---
-def top_scores(limit: int = 10):
+# ==================================================
+# Fonctions utilitaires (analyse / stats)
+# ==================================================
+
+def top_scores(limit: int = 10) -> List[Tuple]:
+    """
+    Retourne les meilleures parties.
+
+    Tri :
+    -----
+    - score décroissant
+    - durée croissante (plus rapide = meilleur)
+
+    Parameters
+    ----------
+    limit : int
+        Nombre de résultats
+
+    Returns
+    -------
+    list[tuple]
+        Liste des lignes SQL
+    """
     with get_conn() as conn:
         cur = conn.execute("""
             SELECT id, started_at, grid_type, algo, score, steps, duration_ms
@@ -86,10 +238,21 @@ def top_scores(limit: int = 10):
         return cur.fetchall()
 
 
-def avg_by_algo():
+def avg_by_algo() -> List[Tuple]:
+    """
+    Calcule les statistiques moyennes par algorithme.
+
+    Returns
+    -------
+    list[tuple]
+        (algo, nombre_parties, score_moyen, score_max)
+    """
     with get_conn() as conn:
         cur = conn.execute("""
-            SELECT algo, COUNT(*) as n, AVG(score) as avg_score, MAX(score) as max_score
+            SELECT algo,
+                   COUNT(*) as n,
+                   AVG(score) as avg_score,
+                   MAX(score) as max_score
             FROM games
             GROUP BY algo
             ORDER BY avg_score DESC

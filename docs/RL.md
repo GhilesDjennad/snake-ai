@@ -1,4 +1,4 @@
-## 🧠 1. C’est quoi le RL (cas du Snake)
+## 1. C’est quoi le RL (cas du Snake)
 
 Avec le **Q-Learning**, ton serpent :
 
@@ -8,12 +8,12 @@ Avec le **Q-Learning**, ton serpent :
 - **Reçoit une récompense**
 - **Apprend de ses erreurs**
 
-👉 Contrairement à A\*, il **ne connaît pas le chemin**.  
+> Contrairement à A\*, il **ne connaît pas le chemin**.  
 Il apprend par **essais / erreurs** sur beaucoup de parties.
 
 ---
 
-## 🔁 2. La boucle fondamentale du RL (épisode)
+## 2. La boucle fondamentale du RL (épisode)
 
 Chaque partie = **1 épisode**
 
@@ -34,7 +34,7 @@ Dans ton Snake :
 
 ---
 
-## 🧩 3. L’état (State) – vision locale (128 états)
+## 3. L’état (State) – vision locale (128 états)
 
 C’est **le cœur de ton approche**.
 
@@ -76,7 +76,7 @@ Ce type de représentation permet de regrouper de nombreuses situations globales
 
 ---
 
-## 🎮 4. Les actions (Action space)
+## 4. Les actions (Action space)
 
 Très simple :
 
@@ -84,14 +84,14 @@ Très simple :
 - Tourner **à gauche**
 - Tourner **à droite**
 
-👉 Pas besoin de haut/bas/gauche/droite absolus  
-➡️ actions **relatives à la direction actuelle**
+Pas besoin de haut/bas/gauche/droite absolus  
+actions **relatives à la direction actuelle**
 
 C’est plus stable et plus intelligent.
 
 ---
 
-## 🎁 5. La récompense (Reward)
+## 5. La récompense (Reward)
 
 La récompense dit au serpent :
 
@@ -99,16 +99,16 @@ La récompense dit au serpent :
 
 Dans ton cas (très bon choix) :
 
-- 🍎 Manger → **+10**
-- 💀 Collision → **-10**
-- 🚶 Avancer sans manger → **-1**
-- 📉 Se rapprocher / S’éloigner de la nourriture → **+1**
+- Manger → **+10**
+- Collision → **-10**
+- Avancer sans manger → **-1**
+- Se rapprocher / S’éloigner de la nourriture → **+1**
 
-👉 La reward **guide le comportement**, pas le chemin.
+> La reward **guide le comportement**, pas le chemin.
 
 ---
 
-## 📈 6. La Q-table (mémoire du serpent)
+## 6. La Q-table (mémoire du serpent)
 
 La Q-table est une table :
 
@@ -126,13 +126,13 @@ Avec l’entraînement :
 
 ---
 
-## 🧮 7. Mise à jour Q-Learning
+## 7. Mise à jour Q-Learning
 
 À chaque pas :
 
 > Q(s, a) ← Q(s, a) + α [ r + γ max Q(s', a') − Q(s, a) ]
 
-### 👉 Signification de chaque élément :
+### Signification de chaque élément :
 
 - **Q(s, a)**  
   Valeur actuelle estimée pour effectuer l’action _a_ dans l’état _s_.
@@ -162,7 +162,7 @@ Ainsi, le serpent apprend progressivement quelles actions sont les plus bénéfi
 
 ---
 
-## 🎯 8. Exploration vs exploitation
+## 8. Exploration vs exploitation
 
 Le serpent doit :
 
@@ -171,5 +171,5 @@ Le serpent doit :
 
 C’est le fameux **ε-greedy** :
 
-- ε élevé au début → Exploration
-- ε diminue → Comportement intelligent
+- > ε élevé au début → Exploration
+- > ε diminue → Comportement intelligent

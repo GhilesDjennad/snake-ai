@@ -1,0 +1,11 @@
+Ameliorer le RL en Maze surtout
+
+ajouter une bombe qui se regenere de la meme facon que la norriture par contre si il la mange c'est -5 donc il doit l'eviter
+
+Ajouter le mode d'execution RL vs A* dans un meme ecran avec possibilité d'afficher les statistique a la fin de la partie
+
+ameliorer le truc de la base de données pour stocker le tuple a la fin de la partie et du coup c'est le dernier algorithme utilisé qui sera present dans la base de données et non le premier car j'ai remarqué u'il m'affiche MANUEL pour tout les tuple de ma table
+
+
+
+
