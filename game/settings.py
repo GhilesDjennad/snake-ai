@@ -90,3 +90,61 @@ class GridType(Enum):
     """
     SIMPLE = 1
     OBSTACLES = 2
+
+
+# ==================================================
+# UI constants
+# --------------------------------------------------
+# Colors for the user interface (palette used by ui/components)
+# these replace the previous C_* definitions inside ui modules.
+UI_BG        = (20,  20,  20)
+UI_PANEL     = (30,  30,  30)
+UI_CARD      = (40,  40,  40)
+UI_BORDER    = (80,  80,  80)
+UI_TEXT      = (220, 220, 220)
+UI_MUTED     = (130, 130, 130)
+UI_ACTIVE    = (200, 200, 200)
+UI_WHITE     = (255, 255, 255)
+
+UI_GRID_BG   = (15,  15,  15)
+UI_GRID_LINE = (35,  35,  35)
+UI_WALL      = (70,  70,  70)
+UI_HEAD      = (200, 200, 200)
+UI_BODY      = (130, 130, 130)
+UI_FOOD      = (200, 200, 200)
+UI_PATH      = (60,  60,  60)
+
+# Display manager dimensions
+UI_LOGICAL_W = 960
+UI_LOGICAL_H = 720
+UI_DEFAULT_W = 1100
+UI_DEFAULT_H = 760
+
+# Splash screen layout
+SPLASH_CARD_WIDTH  = 190
+SPLASH_CARD_HEIGHT = 110
+SPLASH_CARD_GAP    = 20
+SPLASH_HINT_OFFSET = 30
+
+# Menu screen layout
+MENU_CARD_WIDTH   = 440
+MENU_CARD_HEIGHT  = 62
+MENU_CARD_GAP     = 8
+MENU_SIDE_MARGIN  = 80
+
+# width of sidebar used by UI screens (separate from game.SIDEBAR_WIDTH)
+UI_SIDEBAR_WIDTH = 280
+
+# Stats screen table constants (used by ui/stats_screen)
+# columns for recent episodes table. each tuple is (label, width, align)
+STATS_TABLE_COLS = [
+    ("ID",     40,  "center"),
+    ("Algo",   80,  "center"),
+    ("Score",  60,  "right"),
+    ("Steps",  60,  "right"),
+    ("Grid",   80,  "center"),
+    ("Time",  120,  "center"),
+]
+STATS_ROW_H    = 26
+STATS_MAX_ROWS = 10
+

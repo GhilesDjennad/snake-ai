@@ -264,3 +264,79 @@ def avg_by_algo() -> List[Tuple]:
             ORDER BY avg_score DESC
         """)
         return cur.fetchall()
+
+
+# ---------------------------------------------------------------------------
+# new helper functions for UI
+# ---------------------------------------------------------------------------
+
+def get_stats_summary() -> Tuple[dict, dict]:
+    """
+    Retourne des statistiques agrégées pour les algorithmes A* et RL.
+
+    Returns
+    -------
+    tuple
+        (dict_astar, dict_rl) où chaque dict contient les clés :
+        'runs', 'successes', 'avg_score', 'avg_steps'.
+        Les valeurs sont numériques (int/float) ou 0 si aucune donnée.
+    """
+    with get_conn() as conn:
+        cur = conn.execute("""
+            SELECT algo,
+                   COUNT(*) as runs,
+                   SUM(CASE WHEN score > 0 THEN 1 ELSE 0 END) as successes,
+                   AVG(score) as avg_score,
+                   AVG(steps) as avg_steps
+            FROM games
+            WHERE algo IN ('A*','RL')
+            GROUP BY algo
+        """)
+        rows = cur.fetchall()
+
+    data = {}
+    for algo, runs, succ, avg_score, avg_steps in rows:
+        data[algo] = {
+            'runs': runs or 0,
+            'successes': succ or 0,
+            'avg_score': avg_score or 0.0,
+            'avg_steps': avg_steps or 0.0,
+        }
+    return data.get('A*', {}), data.get('RL', {})
+
+
+def get_recent_games(limit: int = 12) -> List[dict]:
+    """
+    Retourne les parties les plus récentes sous forme de dictionnaires.
+
+    Parameters
+    ----------
+    limit : int
+        Nombre maximum de lignes renvoyées.
+
+    Returns
+    -------
+    list[dict]
+        Chaque dict contient : id, algo, score, steps, grid_type, started_at, finished_at
+    """
+    with get_conn() as conn:
+        cur = conn.execute("""
+            SELECT id, algo, score, steps, grid_type, started_at, finished_at
+            FROM games
+            ORDER BY id DESC
+            LIMIT ?
+        """, (limit,))
+        rows = cur.fetchall()
+
+    result = []
+    for r in rows:
+        result.append({
+            'id': r[0],
+            'algo': r[1],
+            'score': r[2],
+            'steps': r[3],
+            'grid_type': r[4],
+            'started_at': r[5],
+            'finished_at': r[6],
+        })
+    return result
