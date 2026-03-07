@@ -79,6 +79,8 @@ rl_controller = None
 # Debug flag pour le mode RL (peut être activé si besoin de traces)
 rl_debug = False
 
+# (Compare mode removed – only Manual, A*, RL now)
+
 
 def reset_modes():
     """
@@ -157,7 +159,7 @@ while running:
             # MENU
             # ==================================================
             if in_menu:
-                # Navigation menu
+                # Navigation menu (PLAY / GRID / EXIT)
                 if event.key == pygame.K_UP:
                     if menu_selected == "exit":
                         menu_selected = "grid"
@@ -272,7 +274,6 @@ while running:
                 # --------- ESC : retour menu + sauvegarde DB ---------
                 if event.key == pygame.K_ESCAPE:
                     close_session_if_needed(final_score=env.score)
-
                     in_menu = True
                     env = None
                     reset_modes()

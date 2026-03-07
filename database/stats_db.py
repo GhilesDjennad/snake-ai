@@ -192,15 +192,21 @@ def end_game(session: GameSession, final_score: int, steps: int):
     duration_ms = int((finished - session.started_at).total_seconds() * 1000)
 
     with get_conn() as conn:
+        # Nous mettons à jour non seulement l'heure/score/steps/durée,
+        # mais aussi le champ `algo` afin de refléter l'algorithme actif à
+        # la fin de la partie. Le `session.algo` est donc la valeur
+        # persistée, ce qui corrige le bug où la base conservait toujours
+        # l'algorithme initial.
         conn.execute("""
             UPDATE games
-            SET finished_at = ?, score = ?, steps = ?, duration_ms = ?
+            SET finished_at = ?, score = ?, steps = ?, duration_ms = ?, algo = ?
             WHERE id = ?
         """, (
             finished.isoformat(timespec="seconds"),
             int(final_score),
             int(steps),
             duration_ms,
+            session.algo,
             session.game_id
         ))
 

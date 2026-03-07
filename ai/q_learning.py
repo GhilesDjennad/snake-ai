@@ -122,12 +122,12 @@ class QLearningAgent:
         if random.random() < self.epsilon:
             return random.randint(0, 2)
 
-        # Exploitation
+        # Exploitation : choisir aléatoirement parmi les meilleures actions
         q_values = self._q(state)
         best = max(q_values)
-
-        # index() retourne la première occurrence du max
-        return q_values.index(best)
+        best_actions = [i for i, v in enumerate(q_values) if v == best]
+        # si plusieurs actions à égalité, on tire au hasard pour éviter les biais
+        return random.choice(best_actions)
 
     def update(self, state: int, action: int, reward: float, next_state: int, done: bool):
         """

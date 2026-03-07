@@ -157,20 +157,26 @@ def draw_game(screen, env, grid_type: GridType = GridType.SIMPLE, mode: str = "M
     )
     y += 16
 
-    # Instructions
+    # Instructions heading
     screen.blit(font.render("Controls", True, TEXT), (sidebar_x + pad, y))
     y += 26
 
-    lines = [
+    # Provide a textual menu of keys depending on mode
+    base_lines = [
         "Arrows: Manual",
         "A: Toggle A*",
         "R: Toggle RL",
-        "ESC: Menu",
+        "ESC: Menu"
     ]
-    for line in lines:
+    for line in base_lines:
         t = font_small.render(line, True, TEXT_MUTED)
         screen.blit(t, (sidebar_x + pad, y))
         y += 20
+
+
+
+
+
 
 
 def draw_menu(screen, selected: str = "play", grid_type: GridType = GridType.SIMPLE):
@@ -203,12 +209,13 @@ def draw_menu(screen, selected: str = "play", grid_type: GridType = GridType.SIM
 
     # Couleur selon sélection
     play_color = ACCENT if selected == "play" else TEXT_MUTED
+    # no compare option
+    compare_color = TEXT_MUTED
     grid_color = ACCENT if selected == "grid" else TEXT_MUTED
     exit_color = ACCENT if selected == "exit" else TEXT_MUTED
 
     # Textes menu
     play_text = font_item.render("PLAY", True, play_color)
-
     grid_mode_name = "SIMPLE" if grid_type == GridType.SIMPLE else "OBSTACLES"
     grid_text = font_item.render(f"Grid: {grid_mode_name}", True, grid_color)
 
@@ -219,6 +226,19 @@ def draw_menu(screen, selected: str = "play", grid_type: GridType = GridType.SIM
     screen.blit(grid_text, (WINDOW_WIDTH // 2 - grid_text.get_width() // 2, 300))
     screen.blit(exit_text, (WINDOW_WIDTH // 2 - exit_text.get_width() // 2, 360))
 
-    # Instruction
+    # Instruction navigation
     instruction = font_small.render("UP/DOWN to select, ENTER to confirm/toggle", True, TEXT_MUTED)
-    screen.blit(instruction, (WINDOW_WIDTH // 2 - instruction.get_width() // 2, 460))
+    screen.blit(instruction, (WINDOW_WIDTH // 2 - instruction.get_width() // 2, 420))
+
+    # Gameplay controls summary (help user before starting)
+    controls = [
+        "Arrows: Manual movement",
+        "A: Toggle A* mode",
+        "R: Toggle RL mode",
+        "ESC: Return to menu (in-game)"
+    ]
+    y = 500
+    for line in controls:
+        txt = font_small.render(line, True, TEXT_MUTED)
+        screen.blit(txt, (WINDOW_WIDTH // 2 - txt.get_width() // 2, y))
+        y += 24

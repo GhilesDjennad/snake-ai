@@ -26,6 +26,13 @@ Utilisation :
 python test_agent.py
 """
 
+import os, sys
+
+# ensure project root is on sys.path for imports
+root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if root not in sys.path:
+    sys.path.insert(0, root)
+
 from ai.q_learning import QLearningAgent
 
 
@@ -49,6 +56,15 @@ print("Q(s) =", agent._q(s))
 # ==================================================
 a = agent.choose_action(s)
 print("action =", a)
+
+# ==================================================
+# 3.1 Tie-breaking randomness
+# ==================================================
+# si toutes les valeurs Q sont égales, la décision devrait être aléatoire
+agent.q_table[s] = [1.0, 1.0, 1.0]
+actions = {agent.choose_action(s) for _ in range(30)}
+print("tie actions=" , actions)
+assert actions == {0, 1, 2}, "choose_action should randomize among equal Q-values"
 
 # Note :
 # Comme toutes les valeurs sont égales (0),

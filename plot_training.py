@@ -125,27 +125,37 @@ def save_plot(fig, filename: str):
     print(f"Saved: {path}")
 
 
-def plot_line(x, y, title: str, xlabel: str, ylabel: str, filename: str):
-    """
-    Trace une courbe simple et la sauvegarde.
+def moving_avg(data: List[float], window: int = 100) -> List[float]:
+    """Retourne la moyenne glissante de *data* sur *window* épisodes."""
+    if window <= 1 or len(data) == 0:
+        return data.copy()
+    ma = []
+    cum = 0.0
+    for i, v in enumerate(data):
+        cum += v
+        if i >= window:
+            cum -= data[i - window]
+            ma.append(cum / window)
+        else:
+            ma.append(cum / (i + 1))
+    return ma
 
-    Parameters
-    ----------
-    x, y : list
-        Données (x = episodes, y = métrique)
-    title : str
-        Titre du graphe
-    xlabel, ylabel : str
-        Labels des axes
-    filename : str
-        Nom du fichier de sortie (dans OUT_DIR)
+
+def plot_line(x, y, title: str, xlabel: str, ylabel: str, filename: str, ma: List[float] | None = None, ma_label: str = ""):
+    """
+    Trace une courbe simple et la sauvegarde. Optionnellement ajoute une
+    moyenne mobile.
     """
     fig = plt.figure()
-    plt.plot(x, y)
+    plt.plot(x, y, label=ylabel)
+    if ma is not None:
+        plt.plot(x, ma, linestyle='--', label=ma_label or f"{ylabel} MA")
     plt.title(title)
     plt.xlabel(xlabel)
     plt.ylabel(ylabel)
     plt.grid(True, alpha=0.25)
+    if ma is not None:
+        plt.legend()
     save_plot(fig, filename)
     plt.close(fig)
 
@@ -215,41 +225,59 @@ def main():
     # Graphes individuels
     # ==================================================
     def per_grid(prefix: str, log: TrainingLog):
-        plot_line(
-            log.episodes, log.scores,
-            f"RL Training ({prefix.upper()}) - Score par épisode",
-            "Episode", "Score",
-            f"{prefix}_01_score_per_episode.png"
-        )
+        # calculer moyennes mobiles utiles
+        ma_score = moving_avg(log.scores, window=100)
+        ma_steps = moving_avg(log.steps, window=100)
+        ma_reward = moving_avg(log.total_rewards, window=100)
 
-        plot_line(
-            log.episodes, log.avg100,
-            f"RL Training ({prefix.upper()}) - Moyenne glissante (100 épisodes)",
-            "Episode", "Avg Score (100)",
-            f"{prefix}_02_avg100_score.png"
-        )
+        # figure unique avec sous‑graphiques pour les principales métriques
+        fig, axes = plt.subplots(3, 2, figsize=(12, 10), sharex=True)
+        axes = axes.flatten()
 
-        plot_line(
-            log.episodes, log.total_rewards,
-            f"RL Training ({prefix.upper()}) - Reward total par épisode",
-            "Episode", "Total Reward",
-            f"{prefix}_03_total_reward.png"
-        )
+        axes[0].plot(log.episodes, log.scores, label="Score")
+        axes[0].plot(log.episodes, ma_score, linestyle='--', label="Score MA100")
+        axes[0].set_title(f"{prefix.upper()} - Score")
+        axes[0].legend()
+        axes[0].grid(True, alpha=0.25)
 
+        axes[1].plot(log.episodes, log.avg100, color='orange')
+        axes[1].set_title(f"{prefix.upper()} - Avg Score (100)")
+        axes[1].grid(True, alpha=0.25)
+
+        axes[2].plot(log.episodes, log.total_rewards, label="Reward")
+        axes[2].plot(log.episodes, ma_reward, linestyle='--', label="Reward MA100")
+        axes[2].set_title(f"{prefix.upper()} - Total Reward")
+        axes[2].legend()
+        axes[2].grid(True, alpha=0.25)
+
+        axes[3].plot(log.episodes, log.epsilons)
+        axes[3].set_title(f"{prefix.upper()} - Epsilon")
+        axes[3].grid(True, alpha=0.25)
+
+        axes[4].plot(log.episodes, log.steps, label="Steps")
+        axes[4].plot(log.episodes, ma_steps, linestyle='--', label="Steps MA100")
+        axes[4].set_title(f"{prefix.upper()} - Steps")
+        axes[4].legend()
+        axes[4].grid(True, alpha=0.25)
+
+        axes[5].plot(log.episodes, log.q_states)
+        axes[5].set_title(f"{prefix.upper()} - Q States")
+        axes[5].grid(True, alpha=0.25)
+
+        for ax in axes[4:6]:
+            ax.set_xlabel("Episode")
+
+        fig.tight_layout()
+        save_plot(fig, f"{prefix}_all_metrics.png")
+        plt.close(fig)
+
+        # сохранить индивидуальные courbes si besoin (anciennes méthodes)
         plot_line(
             log.episodes, log.epsilons,
             f"RL Training ({prefix.upper()}) - Epsilon (exploration)",
             "Episode", "Epsilon",
             f"{prefix}_04_epsilon.png"
         )
-
-        plot_line(
-            log.episodes, log.steps,
-            f"RL Training ({prefix.upper()}) - Steps par épisode",
-            "Episode", "Steps",
-            f"{prefix}_05_steps.png"
-        )
-
         plot_line(
             log.episodes, log.q_states,
             f"RL Training ({prefix.upper()}) - Nombre d'états dans la Q-table",
@@ -267,6 +295,10 @@ def main():
     # Graphes comparatifs (si les deux logs existent)
     # ==================================================
     if simple is not None and maze is not None:
+        # also plot moving averages for each metric
+        ma_simple_score = moving_avg(simple.scores, 100)
+        ma_maze_score = moving_avg(maze.scores, 100)
+
         plot_compare(
             simple.episodes, simple.avg100, "Simple",
             maze.episodes, maze.avg100, "Maze",

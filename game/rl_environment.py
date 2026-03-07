@@ -438,6 +438,22 @@ class RLEnvironment:
             reward += 0.2
         elif new_dist > old_dist:
             reward -= 0.1
+        else:
+            # aucune progression sur la distance -> encourager l'agent à faire
+            # un mouvement utile plutôt qu'un virage inutile
+            reward -= 0.05
+
+        # 4.5) Orientation reward : encourager la tête à pointer vers la nourriture
+        # (utile notamment sur la grille simple où la distance ne change pas en tournant)
+        hx, hy = self.env.snake.position()
+        dx, dy = self.env.snake.get_direction()
+        fx, fy = self.env.food.position()
+        vx, vy = fx - hx, fy - hy
+        front_dot = vx * dx + vy * dy
+        if front_dot > 0:
+            reward += 0.05
+        else:
+            reward -= 0.02
 
         # 5) Anti-loop basé sur (position, direction)
         key = (self.env.snake.position(), self.env.snake.get_direction())

@@ -118,6 +118,27 @@ env2 = RLEnvironment(grid_type=GridType.SIMPLE)
 # placer le serpent en position fixe et orientation à droite
 env2.env.snake.body = [(5, 5), (4, 5), (3, 5)]
 env2.env.snake.set_direction(1, 0)
+
+# 5.3 Vérifier que la récompense favorise d'aller tout droit quand la
+# nourriture est directement devant (distance non diminuée par un virage).
+env3 = RLEnvironment(grid_type=GridType.SIMPLE)
+env3.reset()
+# mettre snake et nourriture dans des configurations connues
+import copy
+base = copy.deepcopy(env3)
+# positionner la nourriture deux cases devant la tête
+base.env.snake.body = [(5,5),(4,5),(3,5)]
+base.env.snake.set_direction(1,0)
+base.env.food._pos = (7,5)
+# mettre à jour métriques internes
+base._prev_score = base.env.score
+base._prev_dist = base._distance_to_food()
+
+env_left = copy.deepcopy(base)
+env_straight = copy.deepcopy(base)
+rew_left = env_left.step(0).reward
+rew_straight = env_straight.step(1).reward
+assert rew_straight > rew_left, "Forward reward should exceed left turn when food ahead"
 # placer un obstacle juste devant et la nourriture derrière l'obstacle
 env2.env.walls.positions.add((6, 5))
 env2.env.food.x, env2.env.food.y = (7, 5)
