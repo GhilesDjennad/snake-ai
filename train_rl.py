@@ -49,7 +49,7 @@ from game.rl_environment import RLEnvironment
 from ai.q_learning import QLearningAgent
 from game.settings import GridType
 
-def train(grid_type: GridType, episodes: int = 2000, max_steps: int = 5000):
+def train(grid_type: GridType, episodes: int = 2000, max_steps: int = 5000, debug: bool = False):
     """
     Entraîne un agent Q-learning sur un type de grille donné.
 
@@ -76,7 +76,7 @@ def train(grid_type: GridType, episodes: int = 2000, max_steps: int = 5000):
     # 1) Environment + Agent
     # ==================================================
     # L'environnement RL encapsule le jeu et expose reset()/step(action)
-    env = RLEnvironment(grid_type=grid_type, max_steps=max_steps)
+    env = RLEnvironment(grid_type=grid_type, max_steps=max_steps, debug=debug)
 
     # L'agent apprend une Q-table via Q-learning
     agent = QLearningAgent(
@@ -218,6 +218,7 @@ def parse_args():
     )
     parser.add_argument("--episodes", type=int, default=2000)
     parser.add_argument("--max_steps", type=int, default=5000)
+    parser.add_argument("--debug", action="store_true", help="Afficher des logs de debug dans l'environnement RL")
     return parser.parse_args()
 
 
@@ -225,10 +226,10 @@ if __name__ == "__main__":
     args = parse_args()
 
     if args.grid == "simple":
-        train(GridType.SIMPLE, episodes=args.episodes, max_steps=args.max_steps)
+        train(GridType.SIMPLE, episodes=args.episodes, max_steps=args.max_steps, debug=args.debug)
     elif args.grid == "maze":
-        train(GridType.OBSTACLES, episodes=args.episodes, max_steps=args.max_steps)
+        train(GridType.OBSTACLES, episodes=args.episodes, max_steps=args.max_steps, debug=args.debug)
     else:
         # both
-        train(GridType.SIMPLE, episodes=args.episodes, max_steps=args.max_steps)
-        train(GridType.OBSTACLES, episodes=args.episodes, max_steps=args.max_steps)
+        train(GridType.SIMPLE, episodes=args.episodes, max_steps=args.max_steps, debug=args.debug)
+        train(GridType.OBSTACLES, episodes=args.episodes, max_steps=args.max_steps, debug=args.debug)

@@ -79,7 +79,17 @@ class RLController:
         model_simple: str = "q_table_simple.pkl",
         model_maze: str = "q_table_maze.pkl",
         epsilon_eval: float = 0.0,
+        debug: bool = False,
     ):
+        """
+        Parameters
+        ----------
+        debug : bool
+            Si True, affiche à chaque appel de `next_move` l'état RL calculé
+            et l'action sélectionnée. Utile pour inspecter ce que "pense"
+            l'agent.
+        """
+        self.debug = debug
         self.grid_type = grid_type
         self.model_simple = model_simple
         self.model_maze = model_maze
@@ -151,6 +161,9 @@ class RLController:
 
         # Action relative choisie par la Q-table
         action_idx = self.agent.choose_action(state)
+
+        if self.debug or getattr(rl_env, "debug", False):
+            print(f"RLController: state={state}, action={action_idx}")
 
         # Direction actuelle du snake (absolue)
         dx, dy = rl_env.env.snake.get_direction()

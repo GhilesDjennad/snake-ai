@@ -76,6 +76,8 @@ player_action = (1, 0)
 rl_enabled = False
 rl_env = None
 rl_controller = None
+# Debug flag pour le mode RL (peut être activé si besoin de traces)
+rl_debug = False
 
 
 def reset_modes():
@@ -246,14 +248,14 @@ while running:
 
                         try:
                             # Créer l'environnement RL
-                            rl_env = RLEnvironment(grid_type=selected_grid_type, max_steps=5000)
+                            rl_env = RLEnvironment(grid_type=selected_grid_type, max_steps=5000, debug=rl_debug)
 
                             # on rattache l'environnement RL au même "env" de jeu
                             # pour que les mouvements RL agissent dans la partie en cours.
                             rl_env.env = env
 
                             # Charger le modèle RL correspondant au type de grille
-                            rl_controller = RLController(grid_type=selected_grid_type)
+                            rl_controller = RLController(grid_type=selected_grid_type, debug=rl_debug)
                             rl_enabled = True
 
                             env.started = True

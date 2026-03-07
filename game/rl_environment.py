@@ -7,6 +7,18 @@ On conserve ton jeu "classique" (Environment) et on ajoute une interface RL :
 - reset() -> state
 - step(action) -> (next_state, reward, done)
 
+Le codage de l'état est volontairement compact (128 états) mais a été
+amélioré pour mieux guider l'agent dans des labyrinthes. Les bits de
+"direction de la nourriture" ne sont plus basés sur le simple vecteur
+absolu (qui peut pointer à travers les murs) mais sur le **premier pas
+A2** du chemin optimal calculé par A*. Cela conserve la taille de l'espace
+mais fournit une information globale essentielle lorsque la nourriture n'est
+pas visible localement.
+
+Un mode de debug optionnel permet d'afficher l'état calculé, l'action
+choisie et divers compteurs afin de faciliter l'analyse pendant l'entraînement
+ou l'évaluation.
+
 Action space :
 --------------
 3 actions relatives à la direction actuelle du serpent :
@@ -94,6 +106,7 @@ class RLEnvironment:
         grid_type: GridType = GridType.SIMPLE,
         max_steps: int = 1000,
         stagnation_limit: int = 250,
+        debug: bool = False,
     ):
         """
         Parameters
@@ -108,12 +121,17 @@ class RLEnvironment:
         stagnation_limit : int
             Nombre maximal de steps sans manger de nourriture.
             Permet de stopper les épisodes où le snake "tourne en rond".
+
+        debug : bool
+            Si True, active des impressions détaillées utiles pour le
+            débogage (état RL calculé, actions choisies, récompenses).
         """
         # Environnement Snake "normal"
         self.env = Environment(grid_type=grid_type)
 
         self.max_steps = max_steps
         self.stagnation_limit = stagnation_limit
+        self.debug = debug
 
         # Compteurs / historiques
         self.steps = 0
@@ -254,9 +272,22 @@ class RLEnvironment:
         danger_left = 1 if (p_left in walls or p_left in body) else 0
         danger_right = 1 if (p_right in walls or p_right in body) else 0
 
-        # Vecteur vers la nourriture
-        fx, fy = self.env.food.position()
-        vx, vy = (fx - head_x, fy - head_y)
+        # Vecteur vers la nourriture (coarse)
+        # ---------------------------
+        # Pour que l'agent sache dans quelle direction globale aller, on ne
+        # se contente pas du simple vecteur brut (qui peut pointer à travers
+        # des murs). Au lieu de cela, si un chemin A* existe on regarde la
+        # première case de ce chemin pour obtenir la direction "utile" la
+        # plus locale. Cela conserve une représentation sur 4 bits et ne
+        # grossit pas l'espace d'état, tout en apportant une information
+        # globale essentielle lorsqu'on est dans un labyrinthe.
+        path = self.env.compute_path()
+        if path and len(path) > 1:
+            next_cell = path[1]
+            vx, vy = (next_cell[0] - head_x, next_cell[1] - head_y)
+        else:
+            fx, fy = self.env.food.position()
+            vx, vy = (fx - head_x, fy - head_y)
 
         # Produit scalaire pour savoir si la nourriture est devant/derrière (par rapport à dx,dy)
         front_dot = vx * dx + vy * dy
@@ -271,7 +302,7 @@ class RLEnvironment:
         food_right = 1 if left_dot < 0 else 0
 
         # Encodage binaire -> entier
-        return (
+        state = (
             danger_front * 1 +
             danger_left * 2 +
             danger_right * 4 +
@@ -280,6 +311,14 @@ class RLEnvironment:
             food_front * 32 +
             food_back * 64
         )
+        if self.debug:
+            # imprimer les features pour aider au débogage
+            print(
+                f"RL state features: danger_front={danger_front}, danger_left={danger_left}, "
+                f"danger_right={danger_right}, food_front={food_front}, food_back={food_back}, "
+                f"food_left={food_left}, food_right={food_right} -> state={state}"
+            )
+        return state
 
     # ==================================================
     # Helpers
@@ -287,13 +326,27 @@ class RLEnvironment:
 
     def _distance_to_food(self) -> int:
         """
-        Calcule la distance de Manhattan entre la tête du snake et la nourriture.
+        Retourne une métrique de distance entre la tête et la nourriture.
+
+        Pour que le shaping reward guide l'agent dans les labyrinthes, on
+        utilise la longueur du chemin A* si celui-ci existe, car la distance
+        de Manhattan est trompeuse lorsque des obstacles bloquent l'accès.
+        Si aucun chemin n'est trouvé (situation rare car la nourriture est
+        toujours placée atteignable), on retombe sur la distance de Manhattan
+        comme fallback.
 
         Returns
         -------
         int
-            |hx - fx| + |hy - fy|
+            Longueur minimale du chemin (nombre de pas) ou |dx|+|dy|.
         """
+        # distance basée sur chemin A* (si possible)
+        path = self.env.compute_path()
+        if path and len(path) > 1:
+            # le chemin contient la tête en position 0
+            return len(path) - 1
+
+        # fallback Manhattan
         hx, hy = self.env.snake.position()
         fx, fy = self.env.food.position()
         return abs(hx - fx) + abs(hy - fy)
