@@ -3,6 +3,13 @@ ui/game_screen.py
 -----------------
 Écran de jeu (grille + sidebar). Clavier uniquement.
 Tous les raccourcis clavier sont gérés par screen_manager.
+
+Rendu amélioré :
+  - Serpent  : segments arrondis + dégradé tête→queue + reflet + yeux
+  - Nourriture : cercle avec halo + reflet (aspect fruit)
+  - Murs     : blocs 3D avec arête lumineuse haut/gauche + ombre bas/droite
+  - Chemin A*: fond semi-transparent + losange central
+  - Grille   : cases alternées très subtiles (échiquier discret)
 """
 
 import pygame
@@ -29,6 +36,215 @@ except ImportError:
         OBSTACLES = "OBSTACLES"
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# UTILITAIRES COULEUR
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _lighten(color, amount=40):
+    return tuple(min(255, c + amount) for c in color)
+
+def _darken(color, amount=40):
+    return tuple(max(0, c - amount) for c in color)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# DESSIN — GRILLE
+# ══════════════════════════════════════════════════════════════════════════════
+
+def draw_grid_bg(surface, ox, oy, cp):
+    """
+    Fond de grille avec cases alternées très subtiles (échiquier discret).
+    Donne de la profondeur sans être distrayant.
+    """
+    base = C_GRID_BG
+    alt  = _darken(base, 8)
+    for row in range(GRID_SIZE):
+        for col in range(GRID_SIZE):
+            color = alt if (row + col) % 2 == 0 else base
+            pygame.draw.rect(surface, color,
+                             (ox + col * cp, oy + row * cp, cp, cp))
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# DESSIN — MURS
+# ══════════════════════════════════════════════════════════════════════════════
+
+def draw_wall(surface, x, y, cp):
+    """
+    Bloc mur avec effet 3D :
+      - face principale (C_WALL)
+      - arête lumineuse haut + gauche (bord clair 2px)
+      - ombre bas + droite (bord sombre 2px)
+    Donne l'illusion d'un bloc en relief.
+    """
+    base   = C_WALL
+    light  = _lighten(base, 45)
+    shadow = _darken(base, 30)
+
+    # Face principale
+    pygame.draw.rect(surface, base, (x, y, cp, cp))
+
+    # Arête lumineuse — haut
+    pygame.draw.line(surface, light, (x,      y),      (x + cp - 1, y),      2)
+    # Arête lumineuse — gauche
+    pygame.draw.line(surface, light, (x,      y),      (x,      y + cp - 1), 2)
+    # Ombre — bas
+    pygame.draw.line(surface, shadow, (x,      y + cp - 1), (x + cp - 1, y + cp - 1), 2)
+    # Ombre — droite
+    pygame.draw.line(surface, shadow, (x + cp - 1, y), (x + cp - 1, y + cp - 1), 2)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# DESSIN — SERPENT
+# ══════════════════════════════════════════════════════════════════════════════
+
+def draw_snake(surface, body, ox, oy, cp):
+    """
+    Serpent avec :
+      - segments arrondis (border_radius)
+      - dégradé progressif tête (C_HEAD) → queue (C_BODY assombri)
+      - contour légèrement plus sombre sur chaque segment
+      - reflet blanc translucide en haut de chaque segment
+      - yeux sur la tête (2 petits cercles)
+    """
+    n = len(body)
+    if n == 0:
+        return
+
+    radius = max(2, cp // 5)
+    tail_color = _darken(C_BODY, 25)
+
+    for i, (bx, by) in enumerate(body):
+        rx = ox + bx * cp + 1
+        ry = oy + by * cp + 1
+        rw = cp - 2
+        rh = cp - 2
+
+        # Dégradé linéaire tête → queue
+        t = i / max(n - 1, 1)
+        seg_color = tuple(
+            int(C_HEAD[k] * (1 - t) + tail_color[k] * t)
+            for k in range(3)
+        )
+
+        seg_rect = pygame.Rect(rx, ry, rw, rh)
+
+        # Corps arrondi
+        pygame.draw.rect(surface, seg_color, seg_rect, border_radius=radius)
+
+        # Contour sombre
+        pygame.draw.rect(surface, _darken(seg_color, 35),
+                         seg_rect, 1, border_radius=radius)
+
+        # Reflet blanc en haut du segment
+        if rw > 6 and rh > 6:
+            hl_h = max(2, rh // 3)
+            hl   = pygame.Surface((rw - 4, hl_h), pygame.SRCALPHA)
+            hl.fill((255, 255, 255, 50))
+            surface.blit(hl, (rx + 2, ry + 2))
+
+    # ── Yeux sur la tête ──
+    if n == 0:
+        return
+
+    hx, hy = body[0]
+    cx = ox + hx * cp + cp // 2
+    cy = oy + hy * cp + cp // 2
+    eye_r   = max(1, cp // 8)
+    eye_off = max(2, cp // 4)
+
+    # Direction de déplacement (tête → 2e segment inversé)
+    if n > 1:
+        nx, ny = body[1]
+        dx, dy = hx - nx, hy - ny
+    else:
+        dx, dy = 1, 0
+
+    # Perpendiculaire pour écarter les deux yeux
+    px, py = -dy, dx
+
+    for sign in (-1, 1):
+        ex = cx + int(dx * eye_off * 0.35) + sign * int(px * eye_off * 0.45)
+        ey = cy + int(dy * eye_off * 0.35) + sign * int(py * eye_off * 0.45)
+        pygame.draw.circle(surface, (255, 255, 255), (ex, ey), eye_r + 1)
+        pygame.draw.circle(surface, (15,  15,  15),  (ex, ey), eye_r)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# DESSIN — NOURRITURE
+# ══════════════════════════════════════════════════════════════════════════════
+
+def draw_food(surface, fx, fy, ox, oy, cp):
+    """
+    Nourriture en cercle avec :
+      - halo coloré semi-transparent autour (anneau doux)
+      - corps principal plein (C_FOOD)
+      - bord légèrement plus sombre
+      - reflet blanc translucide en haut à gauche
+    """
+    cx     = ox + fx * cp + cp // 2
+    cy     = oy + fy * cp + cp // 2
+    radius = max(3, cp // 2 - 2)
+
+    # Halo extérieur
+    halo_r = radius + max(2, cp // 6)
+    halo   = pygame.Surface((halo_r * 2 + 2, halo_r * 2 + 2), pygame.SRCALPHA)
+    pygame.draw.circle(halo, (*C_FOOD, 45), (halo_r + 1, halo_r + 1), halo_r)
+    surface.blit(halo, (cx - halo_r - 1, cy - halo_r - 1))
+
+    # Corps principal
+    pygame.draw.circle(surface, C_FOOD, (cx, cy), radius)
+
+    # Bord sombre
+    pygame.draw.circle(surface, _darken(C_FOOD, 45), (cx, cy), radius, 1)
+
+    # Reflet blanc (petit cercle translucide en haut à gauche)
+    hl_r = max(1, radius // 3)
+    hl_x = cx - radius // 3
+    hl_y = cy - radius // 3
+    hl   = pygame.Surface((hl_r * 2 + 2, hl_r * 2 + 2), pygame.SRCALPHA)
+    pygame.draw.circle(hl, (255, 255, 255, 150), (hl_r + 1, hl_r + 1), hl_r)
+    surface.blit(hl, (hl_x - hl_r, hl_y - hl_r))
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# DESSIN — CHEMIN A*
+# ══════════════════════════════════════════════════════════════════════════════
+
+def draw_path_cell(surface, px, py, ox, oy, cp):
+    """
+    Cellule du chemin A* :
+      - fond coloré semi-transparent (C_PATH avec alpha)
+      - petit losange central discret
+    Reste lisible sans masquer la grille.
+    """
+    rx = ox + px * cp
+    ry = oy + py * cp
+
+    # Fond semi-transparent
+    cell = pygame.Surface((cp, cp), pygame.SRCALPHA)
+    r_col, g_col, b_col = C_PATH
+    cell.fill((r_col, g_col, b_col, 75))
+    surface.blit(cell, (rx, ry))
+
+    # Losange central
+    cx_ = rx + cp // 2
+    cy_ = ry + cp // 2
+    d   = max(2, cp // 5)
+    pts = [(cx_, cy_ - d), (cx_ + d, cy_), (cx_, cy_ + d), (cx_ - d, cy_)]
+    diamond = pygame.Surface((cp, cp), pygame.SRCALPHA)
+    local_pts = [(cx_ - rx, cy_ - ry - d),
+                 (cx_ - rx + d, cy_ - ry),
+                 (cx_ - rx, cy_ - ry + d),
+                 (cx_ - rx - d, cy_ - ry)]
+    pygame.draw.polygon(diamond, (r_col, g_col, b_col, 160), local_pts)
+    surface.blit(diamond, (rx, ry))
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# GAMESCREEN
+# ══════════════════════════════════════════════════════════════════════════════
+
 class GameScreen:
     """
     Renderer principal de l'écran de jeu.
@@ -46,6 +262,7 @@ class GameScreen:
         self._on_reset      = on_reset        or (lambda: None)
         self._on_menu       = on_menu         or (lambda: None)
         self._on_fullscreen = on_fullscreen   or (lambda: None)
+        self._tick          = 0
 
         self._init_layout()
         self._init_fonts()
@@ -85,17 +302,18 @@ class GameScreen:
         self.btn_menu   = Button((sx, 0, bw, bh), "Menu  [ESC]",   font_size=13)
 
     # ──────────────────────────────────────────────────────────────────────────
-    # Méthodes conservées pour compatibilité avec screen_manager
+    # Compatibilité screen_manager
 
     def handle_event(self, event, mode, grid_type):
-        pass  # tout géré dans screen_manager
+        pass
 
     def update(self, mouse_pos=None):
-        pass  # pas de souris
+        self._tick += 1
 
     # ──────────────────────────────────────────────────────────────────────────
 
     def draw(self, env, grid_type, mode: str = "MANUAL", steps: int = 0):
+        self._tick += 1
         s = self.screen
         s.fill(C_BG)
         self._draw_grid(s, env, mode)
@@ -111,42 +329,38 @@ class GameScreen:
         cp = self.cell_px
         gs = self.grid_px
 
-        # Fond + contour
-        draw_rect(surface, C_GRID_BG, (ox, oy, gs, gs),
-                  border=1, border_color=C_BORDER)
+        # 1. Fond cases alternées
+        draw_grid_bg(surface, ox, oy, cp)
 
-        # Lignes de grille
+        # 2. Lignes de grille
         for i in range(GRID_SIZE + 1):
             px = ox + i * cp
             py = oy + i * cp
             pygame.draw.line(surface, C_GRID_LINE, (px, oy), (px, oy + gs))
             pygame.draw.line(surface, C_GRID_LINE, (ox, py), (ox + gs, py))
 
-        # Murs
+        # 3. Contour de la zone de jeu
+        pygame.draw.rect(surface, C_BORDER, (ox, oy, gs, gs), 2)
+
+        # 4. Murs
         if hasattr(env, 'walls') and env.walls:
             for (wx, wy) in env.walls.positions:
-                pygame.draw.rect(surface, C_WALL,
-                                 (ox + wx * cp, oy + wy * cp, cp, cp))
+                draw_wall(surface, ox + wx * cp, oy + wy * cp, cp)
 
-        # Chemin A*
+        # 5. Chemin A*
         if getattr(env, "auto_mode", False) and hasattr(env, "path") and env.path:
             for (px, py) in env.path:
-                pygame.draw.rect(surface, C_PATH,
-                                 (ox + px * cp + 1, oy + py * cp + 1, cp - 2, cp - 2))
+                draw_path_cell(surface, px, py, ox, oy, cp)
 
-        # Serpent
+        # 6. Serpent
         body = list(env.snake.body)
-        for i, (bx, by) in enumerate(body):
-            color = C_HEAD if i == 0 else C_BODY
-            pygame.draw.rect(surface, color,
-                             (ox + bx * cp + 1, oy + by * cp + 1, cp - 2, cp - 2))
+        draw_snake(surface, body, ox, oy, cp)
 
-        # Nourriture
+        # 7. Nourriture
         fx, fy = env.food.position()
-        pygame.draw.rect(surface, C_FOOD,
-                         (ox + fx * cp + 2, oy + fy * cp + 2, cp - 4, cp - 4))
+        draw_food(surface, fx, fy, ox, oy, cp)
 
-        # Label mode au-dessus de la grille
+        # 8. Label mode au-dessus de la grille
         mode_f = get_font(12, bold=True)
         draw_text(surface, f"Mode: {mode}", mode_f, C_MUTED,
                   (ox, oy - mode_f.get_height() - 4))

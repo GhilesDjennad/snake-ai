@@ -23,8 +23,11 @@ from enum import Enum
 # Taille de la grille (nombre de cases)
 GRID_SIZE = 25
 
+# Taille d'une cellule (case)
+CELL_SIZE = 32
+
 # Taille de la zone de jeu (en pixels)
-GAME_SIZE = 650          # carré à gauche
+GAME_SIZE = GRID_SIZE * CELL_SIZE        # carré à gauche
 
 # Largeur de la sidebar (infos, score, mode...)
 SIDEBAR_WIDTH = 260
@@ -32,9 +35,6 @@ SIDEBAR_WIDTH = 260
 # Taille totale de la fenêtre
 WINDOW_WIDTH = GAME_SIZE + SIDEBAR_WIDTH
 WINDOW_HEIGHT = GAME_SIZE
-
-# Taille d'une cellule (case)
-CELL_SIZE = GAME_SIZE // GRID_SIZE
 
 # Vitesse du jeu (frames per second)
 FPS = 15
