@@ -1,13 +1,17 @@
+﻿"""
+ui/menu_screen.py
+-----------------
+Menu principal. Clavier uniquement.
+UP / DOWN pour naviguer, ENTER pour sélectionner.
+F pour toggle plein écran.
+"""
+
 import pygame
 
 from ui.components import (
-    C_BG, C_BORDER, C_TEXT, C_MUTED,
-    get_font, draw_text, draw_divider_h,
-    MenuItem
-)
-from game.settings import (
-    MENU_CARD_WIDTH, MENU_CARD_HEIGHT,
-    MENU_CARD_GAP, MENU_SIDE_MARGIN
+    C_BG, C_CARD, C_BORDER, C_TEXT, C_MUTED,
+    get_font, draw_text, draw_rect, draw_divider_h,
+    MenuItem,
 )
 
 try:
@@ -52,9 +56,9 @@ class MenuScreen:
 
     def _build(self):
         W, H = self.W, self.H
-        card_w  = min(MENU_CARD_WIDTH, W - MENU_SIDE_MARGIN)
-        card_h  = MENU_CARD_HEIGHT
-        gap     = MENU_CARD_GAP
+        card_w  = min(440, W - 80)
+        card_h  = 62
+        gap     = 8
         total_h = len(self.ITEMS) * card_h + (len(self.ITEMS) - 1) * gap
         start_y = H // 2 - total_h // 2 + 40
 
@@ -88,7 +92,7 @@ class MenuScreen:
     # ──────────────────────────────────────────────────────────────────────────
 
     def update(self):
-        pass  # aucune souris
+        pass
 
     def handle_event(self, event):
         if event.type != pygame.KEYDOWN:
@@ -97,11 +101,9 @@ class MenuScreen:
         if event.key == pygame.K_UP:
             self._cursor = (self._cursor - 1) % len(self._items)
             self._sync_selection()
-
         elif event.key == pygame.K_DOWN:
             self._cursor = (self._cursor + 1) % len(self._items)
             self._sync_selection()
-
         elif event.key == pygame.K_RETURN:
             self._trigger(self._cursor)
 

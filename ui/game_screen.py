@@ -1,3 +1,10 @@
+﻿"""
+ui/game_screen.py
+-----------------
+Écran de jeu (grille + sidebar). Clavier uniquement.
+Tous les raccourcis clavier sont gérés par screen_manager.
+"""
+
 import pygame
 
 from ui.components import (
@@ -5,15 +12,18 @@ from ui.components import (
     C_GRID_BG, C_GRID_LINE, C_WALL, C_HEAD, C_BODY, C_FOOD, C_PATH, C_WHITE,
     get_font, draw_text, draw_rect, draw_divider_h,
     draw_section_header, draw_stat_row, draw_progress_bar,
-    Button
+    Button,
 )
 
 try:
-    from game.settings import GRID_SIZE, GridType
-    from game.settings import UI_SIDEBAR_WIDTH as SIDEBAR_W
+    from game.settings import GRID_SIZE, UI_SIDEBAR_WIDTH as SIDEBAR_W
 except ImportError:
     GRID_SIZE = 25
     SIDEBAR_W = 280
+
+try:
+    from game.settings import GridType
+except ImportError:
     class GridType:
         SIMPLE    = "SIMPLE"
         OBSTACLES = "OBSTACLES"
@@ -21,8 +31,9 @@ except ImportError:
 
 class GameScreen:
     """
-    Renderer de l'écran de jeu.
-    draw() est le seul point d'entrée public nécessaire en dehors de __init__.
+    Renderer principal de l'écran de jeu.
+    Les boutons de la sidebar sont purement visuels (indicateurs d'état).
+    Les actions sont déclenchées par les callbacks via le clavier dans screen_manager.
     """
 
     def __init__(self, screen: pygame.Surface,
@@ -30,7 +41,6 @@ class GameScreen:
                  on_reset=None, on_menu=None, on_fullscreen=None):
         self.screen         = screen
         self.W, self.H      = screen.get_size()
-        # Les callbacks sont appelés par screen_manager (clavier), pas ici
         self._on_astar      = on_toggle_astar or (lambda: None)
         self._on_rl         = on_toggle_rl    or (lambda: None)
         self._on_reset      = on_reset        or (lambda: None)
@@ -62,33 +72,26 @@ class GameScreen:
         self.font_key   = get_font(11, bold=True)
 
     def _init_buttons(self):
-        """
-        Les boutons sont uniquement visuels (indicateurs d'état actif).
-        Aucun clic souris. Les actions sont déclenchées par le clavier
-        dans screen_manager.
-        """
         sx = self.sidebar_x + 10
         bw = SIDEBAR_W - 20
         bh = 30
 
-        self.btn_manual = Button((sx, 0, bw, bh), "Manual",       font_size=13)
-        self.btn_astar  = Button((sx, 0, bw, bh), "A* Algorithm", font_size=13)
-        self.btn_rl     = Button((sx, 0, bw, bh), "Q-Learning",   font_size=13)
-        self.btn_simple = Button((sx, 0, bw, bh), "Empty Grid",   font_size=13)
-        self.btn_maze   = Button((sx, 0, bw, bh), "Labyrinth",    font_size=13)
-        # note: Reset uses N to avoid conflict with RL toggle (R)
-        self.btn_reset  = Button((sx, 0, bw, bh), "Reset  [N]",   font_size=13)
-        self.btn_menu   = Button((sx, 0, bw, bh), "Menu  [ESC]",  font_size=13)
+        self.btn_manual = Button((sx, 0, bw, bh), "Manual",        font_size=13)
+        self.btn_astar  = Button((sx, 0, bw, bh), "A* Algorithm",  font_size=13)
+        self.btn_rl     = Button((sx, 0, bw, bh), "Q-Learning",    font_size=13)
+        self.btn_simple = Button((sx, 0, bw, bh), "Empty Grid",    font_size=13)
+        self.btn_maze   = Button((sx, 0, bw, bh), "Labyrinth",     font_size=13)
+        self.btn_reset  = Button((sx, 0, bw, bh), "Reset  [N]",    font_size=13)
+        self.btn_menu   = Button((sx, 0, bw, bh), "Menu  [ESC]",   font_size=13)
 
     # ──────────────────────────────────────────────────────────────────────────
-    # Ces méthodes sont conservées pour compatibilité avec screen_manager
-    # mais ne font rien côté souris.
+    # Méthodes conservées pour compatibilité avec screen_manager
 
     def handle_event(self, event, mode, grid_type):
-        pass  # tout est géré dans screen_manager
+        pass  # tout géré dans screen_manager
 
     def update(self, mouse_pos=None):
-        pass  # aucune souris
+        pass  # pas de souris
 
     # ──────────────────────────────────────────────────────────────────────────
 
@@ -143,7 +146,7 @@ class GameScreen:
         pygame.draw.rect(surface, C_FOOD,
                          (ox + fx * cp + 2, oy + fy * cp + 2, cp - 4, cp - 4))
 
-        # Label mode
+        # Label mode au-dessus de la grille
         mode_f = get_font(12, bold=True)
         draw_text(surface, f"Mode: {mode}", mode_f, C_MUTED,
                   (ox, oy - mode_f.get_height() - 4))
@@ -158,7 +161,7 @@ class GameScreen:
         H   = self.H
         pad = 10
 
-        # Fond + bordure gauche
+        # Fond sidebar + bordure gauche
         draw_rect(surface, C_PANEL, (sx, 0, SW, H))
         pygame.draw.line(surface, C_BORDER, (sx, 0), (sx, H), 1)
 
@@ -242,7 +245,7 @@ class GameScreen:
         draw_divider_h(surface, sx + pad, y, sx + SW - pad, C_BORDER)
         y += 8
 
-        # KEYBOARD
+        # KEYBOARD HINTS
         if y + 110 < H:
             y = draw_section_header(surface, "Keyboard", sx + pad, y)
             for key, desc in [

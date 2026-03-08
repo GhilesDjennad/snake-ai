@@ -1,12 +1,16 @@
+﻿"""
+ui/splash_screen.py
+-------------------
+Écran de démarrage. Clavier uniquement.
+ENTER ou ESPACE pour continuer.
+F pour toggle plein écran.
+"""
+
 import pygame
 
 from ui.components import (
-    C_BG, C_CARD, C_BORDER, C_TEXT, C_MUTED,
-    get_font, draw_text, draw_text_wrap, draw_rect, draw_divider_h
-)
-from game.settings import (
-    SPLASH_CARD_WIDTH, SPLASH_CARD_HEIGHT,
-    SPLASH_CARD_GAP, SPLASH_HINT_OFFSET
+    C_BG, C_CARD, C_BORDER, C_TEXT, C_MUTED, C_WHITE,
+    get_font, draw_text, draw_text_wrap, draw_rect, draw_divider_h,
 )
 
 
@@ -31,26 +35,26 @@ class SplashScreen:
 
     def _build(self):
         W, H = self.W, self.H
-        card_w, card_h = SPLASH_CARD_WIDTH, SPLASH_CARD_HEIGHT
-        gap   = SPLASH_CARD_GAP
+        card_w, card_h = 190, 110
+        gap   = 20
         total = card_w * 3 + gap * 2
         cx    = (W - total) // 2
-        cy    = H // 2 + SPLASH_HINT_OFFSET
+        cy    = H // 2 + 30
 
         self._cards = [
-            {"rect": pygame.Rect(cx,                   cy, card_w, card_h),
-             "title": "Manual",      "desc": "Arrow key control."},
-            {"rect": pygame.Rect(cx + card_w + gap,    cy, card_w, card_h),
-             "title": "A* Search",   "desc": "Optimal pathfinding."},
-            {"rect": pygame.Rect(cx + (card_w+gap)*2,  cy, card_w, card_h),
-             "title": "Q-Learning",  "desc": "RL reward-based agent."},
+            {"rect": pygame.Rect(cx,                  cy, card_w, card_h),
+             "title": "Manual",     "desc": "Arrow key control."},
+            {"rect": pygame.Rect(cx + card_w + gap,   cy, card_w, card_h),
+             "title": "A* Search",  "desc": "Optimal pathfinding."},
+            {"rect": pygame.Rect(cx + (card_w+gap)*2, cy, card_w, card_h),
+             "title": "Q-Learning", "desc": "RL reward-based agent."},
         ]
         self._hint_y = cy + card_h + 30
 
     # ──────────────────────────────────────────────────────────────────────────
 
     def update(self):
-        pass  # aucune souris
+        pass
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN:
@@ -96,7 +100,7 @@ class SplashScreen:
             draw_text_wrap(s, card["desc"], self._font_cdesc, C_MUTED,
                            r.x + 10, r.y + 46, r.width - 20)
 
-        # Hint clavier
+        # Hints clavier
         draw_text(s, "Press ENTER or SPACE to start",
                   self._font_hint, C_MUTED, (W // 2, self._hint_y), align="center")
         draw_text(s, "F  —  toggle fullscreen",

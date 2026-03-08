@@ -1,3 +1,17 @@
+"""
+ui/screen_manager.py
+--------------------
+Gestionnaire central. Clavier uniquement. Aucune souris.
+
+Raccourcis globaux :
+  F        → toggle fullscreen (depuis tous les écrans)
+  ENTER    → valider (splash, menu)
+  UP/DOWN  → naviguer (menu, stats)
+  Arrows   → déplacer le serpent (mode Manual)
+  A        → toggle A* (jeu)
+  R        → toggle RL (jeu)  N         reset / nouvelle partie (jeu)  ESC      → retour menu (depuis le jeu ou les stats)
+"""
+
 import pygame
 from enum import Enum, auto
 
@@ -6,6 +20,9 @@ from ui.splash_screen   import SplashScreen
 from ui.menu_screen     import MenuScreen
 from ui.game_screen     import GameScreen
 from ui.stats_screen    import StatsScreen
+
+# audio helpers (loaded once via main.init_sounds)
+from ui.sound_manager import play_click, play_eat, play_game_over
 
 try:
     from game.settings import GridType, FPS
@@ -68,10 +85,13 @@ class ScreenManager:
             self.clock.tick(FPS)
             events = pygame.event.get()
 
+            # feedback sonore pour chaque pression de touche
             for event in events:
+                if event.type == pygame.KEYDOWN:
+                    play_click()
                 if event.type == pygame.QUIT:
                     self._handle_quit()
-                # Raccourci fullscreen global (touche F)
+                # Raccourci fullscreen global — touche F depuis n'importe quel écran
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_f:
                     self._toggle_fullscreen()
 
@@ -122,6 +142,16 @@ class ScreenManager:
             self._go_menu()
             return
 
+        # si l'environnement était déjà terminé (possible en sortie directe), jouer son et revenir
+        if env.done:
+            play_game_over()
+            self._close_session(env.score)
+            self._go_menu()
+            return
+
+        # sauvegarde du score pour détecter une "manger"
+        old_score = env.score if env is not None else 0
+
         for event in events:
             self._handle_game_keys(event)
 
@@ -136,7 +166,12 @@ class ScreenManager:
 
             self._steps += 1
 
+            # si le score a augmenté, jouer son "eat"
+            if env.score > old_score:
+                play_eat()
+
             if env.done:
+                play_game_over()
                 print(f"Game Over | Score: {env.score}")
                 self._close_session(env.score)
                 self._go_menu()
@@ -165,10 +200,11 @@ class ScreenManager:
 
         if event.key == pygame.K_a:
             self._toggle_astar()
+        # toggle RL stays on R as before
         if event.key == pygame.K_r:
             self._toggle_rl()
+        # new reset binding on N (avoids conflict with R)
         if event.key == pygame.K_n:
-            # new game / reset current game
             self._reset_game()
         if event.key == pygame.K_ESCAPE:
             self._go_menu()

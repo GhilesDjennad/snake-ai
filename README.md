@@ -74,6 +74,8 @@ Le jeu s’ouvre dans une fenêtre Pygame. Naviguez dans le menu avec les flèch
 - `N` : réinitialiser la partie (nouvelle partie)
 - `ESC` : revenir au menu / enregistrer la partie
 
+*(Le jeu utilise désormais des effets sonores : clics d'interface, "manger" et fin de partie. Ils sont chargés depuis `assets/sounds/` et joués automatiquement.)*
+
 ---
 
 ## 🤖 Entraîner un agent RL

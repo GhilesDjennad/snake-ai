@@ -1,75 +1,82 @@
-"""
-ui/components.py  — Wireframe Edition (clavier uniquement)
-===========================================================
-Primitives UI minimalistes. Aucune souris, aucun bouton fullscreen.
+﻿"""
+ui/components.py
+----------------
+Primitives UI de SnA*KLR — clavier uniquement, style wireframe.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PERSONNALISATION DES COULEURS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Modifiez uniquement la section PALETTE ci-dessous.
+COULEURS :
+  Toutes les couleurs sont définies dans game/settings.py (variables UI_*).
+  Pour changer le thème, modifiez uniquement game/settings.py.
 
-  C_BG        fond global
-  C_PANEL     fond des panneaux / sidebar
-  C_CARD      fond des boutons et cartes
-  C_BORDER    couleur des contours
-  C_TEXT      texte principal
-  C_MUTED     texte secondaire / labels
-  C_ACTIVE    élément actif / sélectionné
-  C_WHITE     blanc pur
-
-  C_GRID_BG   fond de la zone de jeu
-  C_GRID_LINE lignes de la grille
-  C_WALL      murs du labyrinthe
-  C_HEAD      tête du serpent
-  C_BODY      corps du serpent
-  C_FOOD      nourriture
-  C_PATH      chemin A*
+COMPOSANTS DISPONIBLES :
+  Button      — bouton visuel (indicateur actif/inactif)
+  MenuItem    — élément de menu navigable au clavier
+  draw_text           — texte avec alignement
+  draw_text_wrap      — texte avec retour à la ligne
+  draw_rect           — rectangle avec contour optionnel
+  draw_divider_h      — ligne séparatrice horizontale
+  draw_section_header — titre de section en majuscules
+  draw_stat_row       — ligne label + valeur
+  draw_progress_bar   — barre de progression
+  get_font            — police avec cache
 """
 
 import pygame
 
-# =============================================================================
-# Colour palette is now centralized in game.settings.  UI modules import
-# the values below via aliases (C_*) so the rest of the code remains
-# unchanged.  To modify the colours, edit the constants in
-# `game/settings.py` under the "UI constants" section.
-# =============================================================================
+# ══════════════════════════════════════════════════════════════════════════════
+# PALETTE — importée depuis game/settings.py
+# ══════════════════════════════════════════════════════════════════════════════
 
-from game.settings import (
-    UI_BG, UI_PANEL, UI_CARD, UI_BORDER, UI_TEXT, UI_MUTED, UI_ACTIVE, UI_WHITE,
-    UI_GRID_BG, UI_GRID_LINE, UI_WALL, UI_HEAD, UI_BODY, UI_FOOD, UI_PATH,
-)
-
-# keep the original names for backwards compatibility within ui/*.py
-C_BG        = UI_BG
-C_PANEL     = UI_PANEL
-C_CARD      = UI_CARD
-C_BORDER    = UI_BORDER
-C_TEXT      = UI_TEXT
-C_MUTED     = UI_MUTED
-C_ACTIVE    = UI_ACTIVE
-C_WHITE     = UI_WHITE
-
-C_GRID_BG   = UI_GRID_BG
-C_GRID_LINE = UI_GRID_LINE
-C_WALL      = UI_WALL
-C_HEAD      = UI_HEAD
-C_BODY      = UI_BODY
-C_FOOD      = UI_FOOD
-C_PATH      = UI_PATH
+try:
+    from game.settings import (
+        UI_BG        as C_BG,
+        UI_PANEL     as C_PANEL,
+        UI_CARD      as C_CARD,
+        UI_BORDER    as C_BORDER,
+        UI_TEXT      as C_TEXT,
+        UI_MUTED     as C_MUTED,
+        UI_ACTIVE    as C_ACTIVE,
+        UI_WHITE     as C_WHITE,
+        UI_GRID_BG   as C_GRID_BG,
+        UI_GRID_LINE as C_GRID_LINE,
+        UI_WALL      as C_WALL,
+        UI_HEAD      as C_HEAD,
+        UI_BODY      as C_BODY,
+        UI_FOOD      as C_FOOD,
+        UI_PATH      as C_PATH,
+    )
+except ImportError:
+    # Valeurs de secours
+    C_BG        = ( 10,  12,  26)
+    C_PANEL     = ( 16,  18,  36)
+    C_CARD      = ( 22,  25,  48)
+    C_BORDER    = ( 45,  48,  80)
+    C_TEXT      = (230, 232, 245)
+    C_MUTED     = (100, 108, 145)
+    C_ACTIVE    = (108,  82, 246)
+    C_WHITE     = (255, 255, 255)
+    C_GRID_BG   = (245, 245, 252)
+    C_GRID_LINE = (200, 202, 218)
+    C_WALL      = ( 20,  22,  40)
+    C_HEAD      = ( 40, 180,  60)
+    C_BODY      = ( 55, 195,  75)
+    C_FOOD      = (210,  45,  45)
+    C_PATH      = (230, 215, 130)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# POLICES
+# POLICES (avec cache)
 # ══════════════════════════════════════════════════════════════════════════════
 
 _font_cache: dict = {}
 
 def get_font(size: int, bold: bool = False) -> pygame.font.Font:
+    """Retourne une police mise en cache."""
     key = (size, bold)
     if key not in _font_cache:
-        candidates = (["Consolas", "Courier New", "monospace"] if bold
-                      else ["Segoe UI", "DejaVu Sans", "Arial", "Verdana"])
+        candidates = (
+            ["Consolas", "Courier New", "monospace"] if bold
+            else ["Segoe UI", "DejaVu Sans", "Arial", "Verdana"]
+        )
         font = None
         for name in candidates:
             try:
@@ -88,6 +95,11 @@ def get_font(size: int, bold: bool = False) -> pygame.font.Font:
 # ══════════════════════════════════════════════════════════════════════════════
 
 def draw_text(surface, text, font, color, pos, align="left"):
+    """
+    Dessine du texte avec alignement.
+    align : "left" | "center" | "right"
+    Retourne la largeur du texte rendu.
+    """
     surf = font.render(str(text), True, color)
     x, y = pos
     if align == "center":
@@ -99,6 +111,10 @@ def draw_text(surface, text, font, color, pos, align="left"):
 
 
 def draw_text_wrap(surface, text, font, color, x, y, max_width, line_gap=4):
+    """
+    Texte avec retour à la ligne automatique.
+    Retourne la hauteur totale occupée.
+    """
     words = text.split()
     line  = ""
     cy    = y
@@ -123,6 +139,7 @@ def draw_text_wrap(surface, text, font, color, x, y, max_width, line_gap=4):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def draw_rect(surface, color, rect, border=0, border_color=None):
+    """Rectangle plein avec contour optionnel."""
     r = pygame.Rect(rect)
     pygame.draw.rect(surface, color, r)
     if border > 0 and border_color:
@@ -130,6 +147,7 @@ def draw_rect(surface, color, rect, border=0, border_color=None):
 
 
 def draw_divider_h(surface, x1, y, x2, color=None, thickness=1):
+    """Ligne séparatrice horizontale."""
     pygame.draw.line(surface, color or C_BORDER, (x1, y), (x2, y), thickness)
 
 
@@ -139,10 +157,9 @@ def draw_divider_h(surface, x1, y, x2, color=None, thickness=1):
 
 class Button:
     """
-    Bouton visuel uniquement.
-    active=True  → fond C_ACTIVE + texte noir  (état sélectionné/actif)
+    Bouton visuel uniquement. Aucune interaction souris.
+    active=True  → fond C_ACTIVE + texte noir  (état sélectionné)
     active=False → fond C_CARD  + texte C_TEXT (état normal)
-    Aucune interaction souris.
     """
 
     def __init__(self, rect, label: str, font_size: int = 13):
@@ -154,7 +171,7 @@ class Button:
     def draw(self, surface):
         r = self.rect
         if self.active:
-            bg, border_c, text_c = C_ACTIVE, C_WHITE, C_BG
+            bg, border_c, text_c = C_ACTIVE, C_WHITE, C_WHITE
         else:
             bg, border_c, text_c = C_CARD, C_BORDER, C_TEXT
         draw_rect(surface, bg, r, border=1, border_color=border_c)
@@ -164,14 +181,13 @@ class Button:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# MENU ITEM — élément de menu navigable au clavier
+# MENU ITEM — élément navigable au clavier
 # ══════════════════════════════════════════════════════════════════════════════
 
 class MenuItem:
     """
-    Élément de menu principal.
-    selected=True → fond C_ACTIVE + barre gauche + texte noir.
-    Aucune interaction souris.
+    Élément de menu. Aucune interaction souris.
+    selected=True → fond C_ACTIVE + barre gauche + texte blanc.
     """
 
     def __init__(self, rect, label: str, subtitle: str = "", font_size: int = 22):
@@ -185,19 +201,21 @@ class MenuItem:
     def draw(self, surface):
         r = self.rect
         if self.selected:
-            bg, border_c, lbl_c, sub_c = C_ACTIVE, C_WHITE, C_BG, C_PANEL
+            bg, border_c, lbl_c, sub_c = C_ACTIVE, C_ACTIVE, C_WHITE, C_PANEL
         else:
             bg, border_c, lbl_c, sub_c = C_CARD, C_BORDER, C_TEXT, C_MUTED
 
         draw_rect(surface, bg, r, border=1, border_color=border_c)
 
+        # Barre colorée à gauche si sélectionné
         if self.selected:
-            pygame.draw.rect(surface, C_BG, (r.x, r.y, 4, r.height))
+            pygame.draw.rect(surface, C_WHITE, (r.x, r.y, 4, r.height))
 
         x_text = r.x + 16
-        lbl_y  = r.centery - (self.font_lbl.get_height() // 2 +
-                               (self.font_sub.get_height() // 2 + 2
-                                if self.subtitle else 0))
+        lbl_y = r.centery - (
+            self.font_lbl.get_height() // 2 +
+            (self.font_sub.get_height() // 2 + 2 if self.subtitle else 0)
+        )
         draw_text(surface, self.label, self.font_lbl, lbl_c, (x_text, lbl_y))
 
         if self.subtitle:
@@ -210,6 +228,7 @@ class MenuItem:
 # ══════════════════════════════════════════════════════════════════════════════
 
 def draw_progress_bar(surface, rect, value, max_value):
+    """Barre de progression simple."""
     r = pygame.Rect(rect)
     draw_rect(surface, C_CARD, r, border=1, border_color=C_BORDER)
     if max_value > 0 and value > 0:
@@ -224,6 +243,10 @@ def draw_progress_bar(surface, rect, value, max_value):
 _font_section = None
 
 def draw_section_header(surface, title: str, x: int, y: int) -> int:
+    """
+    Titre de section en majuscules.
+    Retourne la nouvelle position Y après le header.
+    """
     global _font_section
     if _font_section is None:
         _font_section = get_font(11, bold=True)
@@ -237,7 +260,8 @@ def draw_section_header(surface, title: str, x: int, y: int) -> int:
 # ══════════════════════════════════════════════════════════════════════════════
 
 def draw_stat_row(surface, label, value, x, y, w, font_label=None, font_value=None):
+    """Ligne 'Label ........... Valeur'."""
     fl = font_label or get_font(13)
     fv = font_value or get_font(13, bold=True)
     draw_text(surface, label, fl, C_MUTED, (x, y))
-    draw_text(surface, value, fv, C_TEXT,  (x + w, y), align="right")
+    draw_text(surface, value, fv, C_TEXT, (x + w, y), align="right")

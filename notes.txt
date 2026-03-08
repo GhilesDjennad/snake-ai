@@ -1,9 +1,0 @@
-ajouter une bombe qui se regenere de la meme facon que la norriture par contre si il la mange c'est -5 donc il doit l'eviter
-
-
-
-
-
-
-
-

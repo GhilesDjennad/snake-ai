@@ -1,48 +1,57 @@
+﻿"""
+ui/stats_screen.py
+------------------
+Dashboard statistiques. Clavier uniquement.
+UP/DOWN pour scroller le tableau.
+ESC ou BACKSPACE pour revenir au menu.
+"""
+
 import pygame
 
 from ui.components import (
     C_BG, C_PANEL, C_CARD, C_BORDER, C_TEXT, C_MUTED, C_ACTIVE, C_WHITE,
-    get_font, draw_text, draw_rect, draw_divider_h, draw_section_header
+    get_font, draw_text, draw_rect, draw_divider_h, draw_section_header,
 )
 
 
 def _load_stats():
-    """Load real statistics from the SQLite database.
-
-    Returns
-    -------
-    tuple
-        (astar_stats, rl_stats, recent_rows)
-        - astar_stats / rl_stats: dictionaries with stringified values to
-          display; empty if no data available.
-        - recent_rows: list of row dicts as returned by `get_recent_games`.
-    """
     try:
         from database.stats_db import get_stats_summary, get_recent_games
-
-        raw_astar, raw_rl = get_stats_summary()
-        recent = get_recent_games(limit=12)
-
-        def _format(raw: dict) -> dict:
-            if not raw:
-                return {}
-            runs = raw.get('runs', 0)
-            succ = raw.get('successes', 0)
-            rate = f"{(succ/runs*100):.1f}%" if runs > 0 else "0%"
-            return {
-                'Runs': str(runs),
-                'Success Rate': rate,
-                'Avg Score': f"{raw.get('avg_score',0.0):.2f}",
-                'Avg Steps': f"{raw.get('avg_steps',0.0):.2f}",
-            }
-
-        return _format(raw_astar), _format(raw_rl), recent
+        summary = get_stats_summary()
+        recent  = get_recent_games(limit=12)
+        return summary.get("A*", {}), summary.get("RL", {}), recent
     except Exception:
-        # If the database is missing or empty, fall back to no data
-        return {}, {}, []
+        pass
+
+    # Données de démonstration si la DB n'est pas disponible
+    astar = {"Success Rate": "87%", "Avg Steps": "142",
+             "Avg Time": "0.4s",   "Avg Score": "18"}
+    rl    = {"Success Rate": "73%", "Avg Steps": "198",
+             "Avg Time": "0.9s",   "Avg Score": "12"}
+    rows  = [
+        {"episode":1,"algo":"A*",    "status":"OK","steps":120,"time":"0.3s","score":22,"explored":"65%"},
+        {"episode":2,"algo":"RL",    "status":"OK","steps":210,"time":"1.1s","score":15,"explored":"48%"},
+        {"episode":3,"algo":"MANUAL","status":"KO","steps":88, "time":"4.2s","score":7, "explored":"30%"},
+        {"episode":4,"algo":"A*",    "status":"OK","steps":135,"time":"0.4s","score":20,"explored":"70%"},
+        {"episode":5,"algo":"RL",    "status":"KO","steps":320,"time":"2.0s","score":9, "explored":"55%"},
+        {"episode":6,"algo":"A*",    "status":"OK","steps":142,"time":"0.4s","score":21,"explored":"68%"},
+        {"episode":7,"algo":"RL",    "status":"OK","steps":180,"time":"0.8s","score":14,"explored":"52%"},
+        {"episode":8,"algo":"MANUAL","status":"OK","steps":95, "time":"3.5s","score":11,"explored":"38%"},
+    ]
+    return astar, rl, rows
 
 
-from game.settings import STATS_TABLE_COLS as TABLE_COLS, STATS_ROW_H as ROW_H, STATS_MAX_ROWS as MAX_ROWS
+TABLE_COLS = [
+    ("#",        40,  "center"),
+    ("Algorithm",80,  "center"),
+    ("Status",   50,  "center"),
+    ("Steps",    60,  "right"),
+    ("Time",     55,  "right"),
+    ("Score",    55,  "right"),
+    ("Explored", 65,  "right"),
+]
+ROW_H    = 26
+MAX_ROWS = 10
 
 
 class StatsScreen:
@@ -82,7 +91,7 @@ class StatsScreen:
     # ──────────────────────────────────────────────────────────────────────────
 
     def update(self):
-        pass  # aucune souris
+        pass
 
     def handle_event(self, event):
         """Retourne "menu" ou None."""
@@ -107,18 +116,12 @@ class StatsScreen:
         W, H = self.W, self.H
         s.fill(C_BG)
 
-        # if there's no data at all, show a friendly message
-        if not self._astar and not self._rl and not self._rows:
-            draw_text(s, "No data available yet", self._font_page, C_MUTED,
-                      (W // 2, H // 2), align="center")
-            return
-
         # Titre
         draw_text(s, "AI Performance Analytics", self._font_page, C_TEXT, (16, 14))
         draw_text(s, "Statistics from game sessions",
                   self._font_sub, C_MUTED, (16, 50))
 
-        # Hint clavier
+        # Hint
         draw_text(s, "ESC: back   UP/DOWN: scroll table",
                   self._font_hint, C_MUTED, (W - 16, 22), align="right")
 
@@ -196,12 +199,13 @@ class StatsScreen:
 
             x = pad + 8
             vals = [
-                str(row.get('id', i + 1)),
-                str(row.get('algo', '—')),
-                str(row.get('score', '—')),
-                str(row.get('steps', '—')),
-                str(row.get('grid_type', '—')),
-                str(row.get('finished_at') or row.get('started_at') or ''),
+                str(row.get("episode", i + 1)),
+                str(row.get("algo",     "—")),
+                str(row.get("status",   "—")),
+                str(row.get("steps",    "—")),
+                str(row.get("time",     "—")),
+                str(row.get("score",    "—")),
+                str(row.get("explored", "—")),
             ]
 
             for j, (col_name, col_w, col_align) in enumerate(TABLE_COLS):
