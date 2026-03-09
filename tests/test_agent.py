@@ -8,11 +8,6 @@ Valider rapidement :
 - la sélection d'action (epsilon-greedy)
 - la mise à jour des Q-values (update)
 
-Ce script est utile pour :
-- debug
-- comprendre le fonctionnement interne de l'agent
-- tester sans lancer tout le jeu
-
 Scénario :
 ----------
 1) Créer un agent avec epsilon=0 (exploitation pure)

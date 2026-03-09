@@ -17,11 +17,6 @@ Caractéristiques :
 - Les bordures sont toujours présentes (via Walls)
 - Les obstacles internes occupent ~20% de la grille
 - Les obstacles sont placés uniquement à l'intérieur (pas sur les bordures)
-
-Dans ton projet :
------------------
-- Le Food utilise A* pour garantir une nourriture atteignable
-- Le RL apprend à gérer ces obstacles
 """
 
 import random
@@ -42,7 +37,7 @@ class MazeGrid:
     """
 
     def __init__(self):
-        # Création des murs (inclut déjà les bordures)
+        # Création des murs
         self.walls = Walls(GRID_SIZE)
 
         # Ajout des obstacles internes

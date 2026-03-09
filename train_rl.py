@@ -75,10 +75,9 @@ def train(grid_type: GridType, episodes: int = 2000, max_steps: int = 5000, debu
     # ==================================================
     # 1) Environment + Agent
     # ==================================================
-    # L'environnement RL encapsule le jeu et expose reset()/step(action)
+
     env = RLEnvironment(grid_type=grid_type, max_steps=max_steps, debug=debug)
 
-    # L'agent apprend une Q-table via Q-learning
     agent = QLearningAgent(
         alpha=0.1,   # learning rate
         gamma=0.9,   # discount factor

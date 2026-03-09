@@ -11,11 +11,6 @@ Le script génère :
 1) Des graphes séparés pour chaque grille (simple | maze)
 2) Des graphes comparatifs (simple vs maze) sur les métriques principales
 
-Fichiers attendus (par défaut) :
---------------------------------
-- logs/rl_train_simple.csv
-- logs/rl_train_maze.csv
-
 Sortie :
 --------
 - plots/simple_*.png
@@ -33,14 +28,9 @@ import matplotlib.pyplot as plt
 from dataclasses import dataclass
 from typing import List, Optional
 
-
-# ==================================================
-# Configuration
-# ==================================================
 LOG_SIMPLE = "logs/rl_train_simple.csv"
 LOG_MAZE = "logs/rl_train_maze.csv"
 OUT_DIR = "plots"
-
 
 @dataclass
 class TrainingLog:
@@ -57,15 +47,6 @@ class TrainingLog:
 def read_csv(path: str) -> TrainingLog:
     """
     Lit un fichier CSV de log d'entraînement et retourne ses séries.
-
-    Le CSV doit contenir les colonnes :
-    - episode
-    - score
-    - total_reward
-    - steps
-    - epsilon
-    - avg_score_100
-    - q_states
 
     Parameters
     ----------
@@ -271,7 +252,6 @@ def main():
         save_plot(fig, f"{prefix}_all_metrics.png")
         plt.close(fig)
 
-        # сохранить индивидуальные courbes si besoin (anciennes méthodes)
         plot_line(
             log.episodes, log.epsilons,
             f"RL Training ({prefix.upper()}) - Epsilon (exploration)",

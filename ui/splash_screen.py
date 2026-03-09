@@ -1,9 +1,5 @@
 ﻿"""
-ui/splash_screen.py
--------------------
-Écran de démarrage. Clavier uniquement.
-ENTER ou ESPACE pour continuer.
-F pour toggle plein écran.
+Écran de démarrage.
 """
 
 import pygame
@@ -51,7 +47,6 @@ class SplashScreen:
         ]
         self._hint_y = cy + card_h + 30
 
-    # ──────────────────────────────────────────────────────────────────────────
 
     def update(self):
         pass
@@ -62,7 +57,6 @@ class SplashScreen:
                 self.done = True
         return None
 
-    # ──────────────────────────────────────────────────────────────────────────
 
     def draw(self):
         s = self.screen

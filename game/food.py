@@ -8,18 +8,8 @@ Ce module gère :
 - son repositionnement (respawn)
 - la garantie qu'elle est atteignable par le snake
 
-Point important :
------------------
 Contrairement à une implémentation simple, ici on vérifie que la nourriture
 est atteignable via l'algorithme A*.
-
-Cela évite des situations bloquées où la nourriture est inaccessible
-   (important pour RL et A*).
-
-Dépendances :
--------------
-- random : génération de positions aléatoires
-- ai.astar : vérification d'accessibilité
 
 Utilisation :
 -------------
@@ -64,7 +54,7 @@ class Food:
         - Ne doit pas être sur :
             - le serpent
             - un mur
-        - Doit être atteignable (via A*)
+            - Doit être atteignable (via A*)
 
         Stratégie :
         -----------

@@ -1,9 +1,5 @@
 ﻿"""
-ui/menu_screen.py
------------------
-Menu principal. Clavier uniquement.
-UP / DOWN pour naviguer, ENTER pour sélectionner.
-F pour toggle plein écran.
+Menu principal.
 """
 
 import pygame
@@ -23,10 +19,6 @@ except ImportError:
 
 
 class MenuScreen:
-    """
-    action : str | None  — "play" | "stats" | "exit" | None
-    selected_grid_type   — GridType courant (toggle via Settings + ENTER)
-    """
 
     ITEMS = [
         ("play",     "Play",       "Launch a new game session"),
@@ -89,7 +81,6 @@ class MenuScreen:
     def reset(self):
         self.action = None
 
-    # ──────────────────────────────────────────────────────────────────────────
 
     def update(self):
         pass
@@ -125,7 +116,6 @@ class MenuScreen:
         else:
             self.action = key
 
-    # ──────────────────────────────────────────────────────────────────────────
 
     def draw(self):
         s = self.screen

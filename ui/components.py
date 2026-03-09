@@ -1,26 +1,4 @@
-﻿"""
-ui/components.py
-----------------
-Primitives UI de SnA*KLR — clavier uniquement, style wireframe.
-
-COULEURS :
-  Toutes les couleurs sont définies dans game/settings.py (variables UI_*).
-  Pour changer le thème, modifiez uniquement game/settings.py.
-
-COMPOSANTS DISPONIBLES :
-  Button      — bouton visuel (indicateur actif/inactif)
-  MenuItem    — élément de menu navigable au clavier
-  draw_text           — texte avec alignement
-  draw_text_wrap      — texte avec retour à la ligne
-  draw_rect           — rectangle avec contour optionnel
-  draw_divider_h      — ligne séparatrice horizontale
-  draw_section_header — titre de section en majuscules
-  draw_stat_row       — ligne label + valeur
-  draw_progress_bar   — barre de progression
-  get_font            — police avec cache
-"""
-
-import pygame
+﻿import pygame
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PALETTE — importée depuis game/settings.py
@@ -64,7 +42,7 @@ except ImportError:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# POLICES (avec cache)
+# POLICES
 # ══════════════════════════════════════════════════════════════════════════════
 
 _font_cache: dict = {}
@@ -152,16 +130,11 @@ def draw_divider_h(surface, x1, y, x2, color=None, thickness=1):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# BOUTON — affichage uniquement, pas de clic souris
+# BOUTON
 # ══════════════════════════════════════════════════════════════════════════════
 
 class Button:
-    """
-    Bouton visuel uniquement. Aucune interaction souris.
-    active=True  → fond C_ACTIVE + texte noir  (état sélectionné)
-    active=False → fond C_CARD  + texte C_TEXT (état normal)
-    """
-
+    
     def __init__(self, rect, label: str, font_size: int = 13):
         self.rect   = pygame.Rect(rect)
         self.label  = label
@@ -185,11 +158,7 @@ class Button:
 # ══════════════════════════════════════════════════════════════════════════════
 
 class MenuItem:
-    """
-    Élément de menu. Aucune interaction souris.
-    selected=True → fond C_ACTIVE + barre gauche + texte blanc.
-    """
-
+  
     def __init__(self, rect, label: str, subtitle: str = "", font_size: int = 22):
         self.rect     = pygame.Rect(rect)
         self.label    = label

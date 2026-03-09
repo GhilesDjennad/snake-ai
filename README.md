@@ -1,7 +1,6 @@
 # Snake AI Game
 
-**Snake-AI** est un petit projet Python qui met en œuvre un jeu de 
-serpent (Snake) enrichi de deux modes d’intelligence artificielle :
+**Snake-AI** est un petit projet Python qui met en œuvre un jeu de serpent (Snake) enrichi de deux modes d’intelligence artificielle :
 
 - Un mode automatique à base d’algorithme A* (chemin optimal).
 - Un mode d’apprentissage par renforcement (Reinforcement Learning)
@@ -23,35 +22,6 @@ et de RL tout en conservant un code simple et ludique.
 - Sauvegarde des statistiques dans une base SQLite (`database/saves.db`).
 - Scripts d’entraînement (`train_rl.py`) et de visualisation (`plot_training.py`).
 - Tests unitaires simples pour l’agent et l’environnement RL.
-
----
-
-## ⚙️ Installation
-
-1. **Récupérer le dépôt**
-
-   ```bash
-   git clone <repo-url>
-   cd snake-ai
-   ```
-
-2. **Créer un environnement Python**
-
-   Recommandé : `venv`, `conda`, etc.
-
-   ```bash
-   python -m venv venv
-   source venv/bin/activate   # macOS / Linux
-   .\venv\Scripts\activate    # Windows
-   ```
-
-3. **Installer les dépendances**
-
-   ```bash
-   pip install pygame matplotlib
-   ```
-
-   *(aucun `requirements.txt` n’est fourni mais ces paquets sont les seuls requis).* 
 
 ---
 
@@ -157,17 +127,4 @@ table et la mise à jour des statistiques (score, durée, algorithme). Des
 fonctions utilitaires permettent de récupérer les meilleurs scores ou
 des moyennes par algorithme.
 
----
 
-## 💡 Notes & idées futures
-
-- Ajouter d’autres obstacles (bombes, murs mobiles…)
-- Expérimenter avec d’autres structures d’état pour le RL
-- Interface web / export des données en JSON
-
----
-
-## 📝 Licence
-
-Ce projet est libre, utilisez-le comme bon vous semble. Les commentaires et
-licences existants dans le code s’appliquent.

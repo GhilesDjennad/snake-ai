@@ -233,14 +233,9 @@ class Environment:
         """Retourne la cible pour A* (position de la nourriture)."""
         return self.food.position()
 
-    # ==================================================
-    # Step (tick)
-    # ==================================================
 
     def step(self, action: Optional[Direction] = None):
         """
-        Avance la partie d'un tick.
-
         Deux comportements :
         --------------------
         1) auto_mode = True
@@ -283,7 +278,7 @@ class Environment:
             self.path.pop(0)
 
         # -------------------------
-        # MODE MANUEL (ou action injectée par RL)
+        # MODE MANUEL
         # -------------------------
         if action is None:
             return

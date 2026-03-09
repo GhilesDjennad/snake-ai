@@ -1,22 +1,10 @@
 """
 Script de test pour l'environnement Reinforcement Learning (RLEnvironment).
 
-Objectif :
-----------
-Valider le bon fonctionnement de :
-- reset() → initialisation de l'état
-- step(action) → transition (state, reward, done)
-- logique de fin d'épisode (collision, max_steps, stagnation)
-
 Ce script simule un agent aléatoire pour tester :
 - la cohérence des états (0..127)
 - les récompenses
 - la terminaison des épisodes
-
-Important :
------------
-- Ici on n'utilise PAS le Q-learning → actions aléatoires
-- Permet de vérifier que l'environnement est stable avant entraînement
 
 Utilisation :
 -------------
@@ -26,8 +14,6 @@ python test_rl_env.py
 import random
 import os, sys
 
-# add workspace root to sys.path so that 'game' package can be imported when
-# running this script directly from the tests folder
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if root not in sys.path:
     sys.path.insert(0, root)
@@ -44,7 +30,6 @@ env = RLEnvironment(
     max_steps=200  # limite pour test rapide
 )
 
-# Sanity check : la nourriture initiale ne doit pas être dans le serpent ou dans un mur
 fh = env.env.food.position()
 assert fh not in env.env.snake.body, "food spawn dans le serpent"
 assert fh not in env.env.walls.positions, "food spawn dans un mur"
@@ -86,16 +71,6 @@ print("done")
 print("score =", env.env.score)
 print("total_reward =", total_reward)
 print("steps =", steps)
-
-# Interprétation :
-# - score : nombre de nourriture mangée
-# - total_reward : somme des rewards (utile pour debug)
-# - steps : durée de l'épisode
-
-# Causes possibles de fin :
-# - collision (env.env.done)
-# - max_steps atteint
-# - stagnation_limit atteint (anti-loop)
 
 # ==================================================
 # 5) Tests déterministes supplémentaires

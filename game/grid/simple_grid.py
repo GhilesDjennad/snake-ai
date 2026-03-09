@@ -27,5 +27,5 @@ class SimpleGrid:
     """
 
     def __init__(self):
-        # Création des murs (inclut déjà les bordures)
+        # Création des murs
         self.walls = Walls(GRID_SIZE)

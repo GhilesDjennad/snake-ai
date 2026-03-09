@@ -1,35 +1,12 @@
 """
 Environnement Reinforcement Learning (RL) pour Snake.
 
-Idée :
-------
-On conserve ton jeu "classique" (Environment) et on ajoute une interface RL :
-- reset() -> state
-- step(action) -> (next_state, reward, done)
-
-Le codage de l'état est volontairement compact (128 états) mais a été
-amélioré pour mieux guider l'agent dans des labyrinthes. Les bits de
-"direction de la nourriture" ne sont plus basés sur le simple vecteur
-absolu (qui peut pointer à travers les murs) mais sur le **premier pas
-A2** du chemin optimal calculé par A*. Cela conserve la taille de l'espace
-mais fournit une information globale essentielle lorsque la nourriture n'est
-pas visible localement.
-
-Un mode de debug optionnel permet d'afficher l'état calculé, l'action
-choisie et divers compteurs afin de faciliter l'analyse pendant l'entraînement
-ou l'évaluation.
-
 Action space :
 --------------
 3 actions relatives à la direction actuelle du serpent :
     0 = tourner à gauche
     1 = aller tout droit
     2 = tourner à droite
-
-Pourquoi relatif ?
------------------
-C'est plus simple à apprendre qu'un contrôle absolu (haut/bas/gauche/droite),
-car l'action dépend de la direction du snake.
 
 State space :
 -------------
@@ -63,10 +40,6 @@ Anti-stagnation :
 -----------------
 Si le serpent n'a pas mangé depuis trop longtemps (`stagnation_limit`),
 on force la fin de l'épisode et on applique une pénalité forte.
-
-But :
-----
-Accélérer l'apprentissage et réduire les boucles infinies (snake qui tourne).
 """
 
 from __future__ import annotations
@@ -145,9 +118,6 @@ class RLEnvironment:
         # Compteur de stagnation (steps sans nourriture)
         self.steps_since_food = 0
 
-    # ==================================================
-    # API RL
-    # ==================================================
 
     def reset(self) -> int:
         """
@@ -214,11 +184,10 @@ class RLEnvironment:
         # Récompense
         reward = self._compute_reward(old_dist=old_dist)
 
-        # --- Condition spéciale : stagnation ---
         # Si l'épisode dure trop longtemps sans nourriture, on force la fin.
         stagnation_done = (not self.env.done) and (self.steps_since_food >= self.stagnation_limit)
         if stagnation_done:
-            reward -= 5.0  # pénalité forte pour casser les boucles
+            reward -= 5.0 
             done = True
         else:
             # Fin normale : collision / max_steps
@@ -272,15 +241,6 @@ class RLEnvironment:
         danger_left = 1 if (p_left in walls or p_left in body) else 0
         danger_right = 1 if (p_right in walls or p_right in body) else 0
 
-        # Vecteur vers la nourriture (coarse)
-        # ---------------------------
-        # Pour que l'agent sache dans quelle direction globale aller, on ne
-        # se contente pas du simple vecteur brut (qui peut pointer à travers
-        # des murs). Au lieu de cela, si un chemin A* existe on regarde la
-        # première case de ce chemin pour obtenir la direction "utile" la
-        # plus locale. Cela conserve une représentation sur 4 bits et ne
-        # grossit pas l'espace d'état, tout en apportant une information
-        # globale essentielle lorsqu'on est dans un labyrinthe.
         path = self.env.compute_path()
         if path and len(path) > 1:
             next_cell = path[1]
@@ -292,8 +252,6 @@ class RLEnvironment:
         # Produit scalaire pour savoir si la nourriture est devant/derrière (par rapport à dx,dy)
         front_dot = vx * dx + vy * dy
 
-        # Produit scalaire avec le vecteur "left" (dx,dy) -> (dy,-dx)
-        # Ici : left_dot > 0 => nourriture à gauche
         left_dot = vx * dy + vy * (-dx)
 
         food_front = 1 if front_dot > 0 else 0
@@ -312,7 +270,6 @@ class RLEnvironment:
             food_back * 64
         )
         if self.debug:
-            # imprimer les features pour aider au débogage
             print(
                 f"RL state features: danger_front={danger_front}, danger_left={danger_left}, "
                 f"danger_right={danger_right}, food_front={food_front}, food_back={food_back}, "
@@ -327,13 +284,6 @@ class RLEnvironment:
     def _distance_to_food(self) -> int:
         """
         Retourne une métrique de distance entre la tête et la nourriture.
-
-        Pour que le shaping reward guide l'agent dans les labyrinthes, on
-        utilise la longueur du chemin A* si celui-ci existe, car la distance
-        de Manhattan est trompeuse lorsque des obstacles bloquent l'accès.
-        Si aucun chemin n'est trouvé (situation rare car la nourriture est
-        toujours placée atteignable), on retombe sur la distance de Manhattan
-        comme fallback.
 
         Returns
         -------
@@ -439,12 +389,10 @@ class RLEnvironment:
         elif new_dist > old_dist:
             reward -= 0.1
         else:
-            # aucune progression sur la distance -> encourager l'agent à faire
-            # un mouvement utile plutôt qu'un virage inutile
+            # aucune progression sur la distance -> encourager l'agent à faire un mouvement utile plutôt qu'un virage inutile
             reward -= 0.05
 
-        # 4.5) Orientation reward : encourager la tête à pointer vers la nourriture
-        # (utile notamment sur la grille simple où la distance ne change pas en tournant)
+        # Orientation reward : encourager la tête à pointer vers la nourriture
         hx, hy = self.env.snake.position()
         dx, dy = self.env.snake.get_direction()
         fx, fy = self.env.food.position()

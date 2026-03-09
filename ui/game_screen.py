@@ -1,15 +1,6 @@
 ﻿"""
-ui/game_screen.py
------------------
-Écran de jeu (grille + sidebar). Clavier uniquement.
+Écran de jeu 
 Tous les raccourcis clavier sont gérés par screen_manager.
-
-Rendu amélioré :
-  - Serpent  : segments arrondis + dégradé tête→queue + reflet + yeux
-  - Nourriture : cercle avec halo + reflet (aspect fruit)
-  - Murs     : blocs 3D avec arête lumineuse haut/gauche + ombre bas/droite
-  - Chemin A*: fond semi-transparent + losange central
-  - Grille   : cases alternées très subtiles (échiquier discret)
 """
 
 import pygame
@@ -52,10 +43,6 @@ def _darken(color, amount=40):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def draw_grid_bg(surface, ox, oy, cp):
-    """
-    Fond de grille avec cases alternées très subtiles (échiquier discret).
-    Donne de la profondeur sans être distrayant.
-    """
     base = C_GRID_BG
     alt  = _darken(base, 8)
     for row in range(GRID_SIZE):
@@ -70,13 +57,6 @@ def draw_grid_bg(surface, ox, oy, cp):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def draw_wall(surface, x, y, cp):
-    """
-    Bloc mur avec effet 3D :
-      - face principale (C_WALL)
-      - arête lumineuse haut + gauche (bord clair 2px)
-      - ombre bas + droite (bord sombre 2px)
-    Donne l'illusion d'un bloc en relief.
-    """
     base   = C_WALL
     light  = _lighten(base, 45)
     shadow = _darken(base, 30)
@@ -99,14 +79,6 @@ def draw_wall(surface, x, y, cp):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def draw_snake(surface, body, ox, oy, cp):
-    """
-    Serpent avec :
-      - segments arrondis (border_radius)
-      - dégradé progressif tête (C_HEAD) → queue (C_BODY assombri)
-      - contour légèrement plus sombre sur chaque segment
-      - reflet blanc translucide en haut de chaque segment
-      - yeux sur la tête (2 petits cercles)
-    """
     n = len(body)
     if n == 0:
         return
@@ -175,13 +147,6 @@ def draw_snake(surface, body, ox, oy, cp):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def draw_food(surface, fx, fy, ox, oy, cp):
-    """
-    Nourriture en cercle avec :
-      - halo coloré semi-transparent autour (anneau doux)
-      - corps principal plein (C_FOOD)
-      - bord légèrement plus sombre
-      - reflet blanc translucide en haut à gauche
-    """
     cx     = ox + fx * cp + cp // 2
     cy     = oy + fy * cp + cp // 2
     radius = max(3, cp // 2 - 2)
@@ -268,7 +233,6 @@ class GameScreen:
         self._init_fonts()
         self._init_buttons()
 
-    # ──────────────────────────────────────────────────────────────────────────
 
     def _init_layout(self):
         W, H = self.W, self.H
@@ -301,8 +265,6 @@ class GameScreen:
         self.btn_reset  = Button((sx, 0, bw, bh), "Reset  [N]",    font_size=13)
         self.btn_menu   = Button((sx, 0, bw, bh), "Menu  [ESC]",   font_size=13)
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # Compatibilité screen_manager
 
     def handle_event(self, event, mode, grid_type):
         pass
@@ -310,7 +272,6 @@ class GameScreen:
     def update(self, mouse_pos=None):
         self._tick += 1
 
-    # ──────────────────────────────────────────────────────────────────────────
 
     def draw(self, env, grid_type, mode: str = "MANUAL", steps: int = 0):
         self._tick += 1

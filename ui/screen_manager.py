@@ -1,15 +1,5 @@
 """
-ui/screen_manager.py
---------------------
-Gestionnaire central. Clavier uniquement. Aucune souris.
-
-Raccourcis globaux :
-  F        → toggle fullscreen (depuis tous les écrans)
-  ENTER    → valider (splash, menu)
-  UP/DOWN  → naviguer (menu, stats)
-  Arrows   → déplacer le serpent (mode Manual)
-  A        → toggle A* (jeu)
-  R        → toggle RL (jeu)  N         reset / nouvelle partie (jeu)  ESC      → retour menu (depuis le jeu ou les stats)
+Gestionnaire central.
 """
 
 import pygame
@@ -200,10 +190,10 @@ class ScreenManager:
 
         if event.key == pygame.K_a:
             self._toggle_astar()
-        # toggle RL stays on R as before
+        # toggle RL
         if event.key == pygame.K_r:
             self._toggle_rl()
-        # new reset binding on N (avoids conflict with R)
+        # new reset binding on N
         if event.key == pygame.K_n:
             self._reset_game()
         if event.key == pygame.K_ESCAPE:

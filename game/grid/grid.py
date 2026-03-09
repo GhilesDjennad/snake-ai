@@ -51,9 +51,4 @@ class Grid:
             # Fallback sécurité
             self.inner = SimpleGrid()
 
-        # ==================================================
-        # Exposition directe des murs
-        # ==================================================
-        # Permet de faire :
-        #   env.walls au lieu de env.grid.inner.walls
         self.walls = self.inner.walls

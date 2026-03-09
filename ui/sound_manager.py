@@ -1,11 +1,5 @@
 """
-ui/sound_manager.py
--------------------
 Centralise le chargement et la lecture des effets sonores.
-Les modules de l'interface peuvent importer les fonctions `play_*`
-et ne se préoccupent pas de la gestion du mixer.
-
-Les fichiers sont chargés une fois au démarrage via `init_sounds()`.
 """
 
 import pygame
@@ -18,12 +12,10 @@ game_over_sound: Optional[pygame.mixer.Sound] = None
 
 
 def init_sounds():
-    """Initialise le mixer et charge les fichiers son.
-
-    Doit être appelé une seule fois après `pygame.init()`.
-    Les erreurs de chargement sont capturées pour éviter de planter le jeu.
     """
-    # s'assurer que le mixer est prêt
+    Initialise le mixer et charge les fichiers son.
+    """
+    
     try:
         pygame.mixer.init()
     except Exception as e:
