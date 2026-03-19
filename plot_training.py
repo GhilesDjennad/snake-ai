@@ -10,12 +10,14 @@ Le script génère :
 -----------------
 1) Des graphes séparés pour chaque grille (simple | maze)
 2) Des graphes comparatifs (simple vs maze) sur les métriques principales
+3) Un tableau de bord récapitulatif (dashboard)
 
 Sortie :
 --------
 - plots/simple_*.png
 - plots/maze_*.png
 - plots/compare_*.png
+- plots/dashboard.png
 
 Utilisation :
 ------------
@@ -25,12 +27,18 @@ Utilisation :
 import os
 import csv
 import matplotlib.pyplot as plt
+import matplotlib.gridspec as gridspec
 from dataclasses import dataclass
+from datetime import datetime
 from typing import List, Optional
 
 LOG_SIMPLE = "logs/rl_train_simple.csv"
 LOG_MAZE = "logs/rl_train_maze.csv"
 OUT_DIR = "plots"
+
+COLOR_SIMPLE = "#4A90D9"
+COLOR_MAZE   = "#E87040"
+
 
 @dataclass
 class TrainingLog:
@@ -45,19 +53,6 @@ class TrainingLog:
 
 
 def read_csv(path: str) -> TrainingLog:
-    """
-    Lit un fichier CSV de log d'entraînement et retourne ses séries.
-
-    Parameters
-    ----------
-    path : str
-        Chemin du fichier CSV.
-
-    Returns
-    -------
-    TrainingLog
-        Les séries extraites du fichier.
-    """
     episodes: List[int] = []
     scores: List[float] = []
     total_rewards: List[float] = []
@@ -89,17 +84,6 @@ def read_csv(path: str) -> TrainingLog:
 
 
 def save_plot(fig, filename: str):
-    """
-    Sauvegarde une figure matplotlib dans le dossier OUT_DIR.
-
-    Parameters
-    ----------
-    fig : matplotlib.figure.Figure
-        Figure à sauvegarder.
-
-    filename : str
-        Nom du fichier image (ex: "simple_score.png")
-    """
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, filename)
     fig.savefig(path, dpi=160, bbox_inches="tight")
@@ -122,11 +106,7 @@ def moving_avg(data: List[float], window: int = 100) -> List[float]:
     return ma
 
 
-def plot_line(x, y, title: str, xlabel: str, ylabel: str, filename: str, ma: List[float] | None = None, ma_label: str = ""):
-    """
-    Trace une courbe simple et la sauvegarde. Optionnellement ajoute une
-    moyenne mobile.
-    """
+def plot_line(x, y, title: str, xlabel: str, ylabel: str, filename: str, ma=None, ma_label: str = ""):
     fig = plt.figure()
     plt.plot(x, y, label=ylabel)
     if ma is not None:
@@ -141,30 +121,7 @@ def plot_line(x, y, title: str, xlabel: str, ylabel: str, filename: str, ma: Lis
     plt.close(fig)
 
 
-def plot_compare(
-    x1, y1, label1: str,
-    x2, y2, label2: str,
-    title: str, xlabel: str, ylabel: str,
-    filename: str
-):
-    """
-    Trace deux courbes sur le même graphe pour comparaison.
-
-    Parameters
-    ----------
-    x1, y1 : list
-        Série 1 (ex: simple)
-    label1 : str
-        Label légende de la série 1
-    x2, y2 : list
-        Série 2 (ex: maze)
-    label2 : str
-        Label légende de la série 2
-    title, xlabel, ylabel : str
-        Informations du graphe
-    filename : str
-        Nom du fichier de sortie
-    """
+def plot_compare(x1, y1, label1, x2, y2, label2, title, xlabel, ylabel, filename):
     fig = plt.figure()
     plt.plot(x1, y1, label=label1)
     plt.plot(x2, y2, label=label2)
@@ -177,22 +134,90 @@ def plot_compare(
     plt.close(fig)
 
 
-def maybe_load(path: str) -> Optional[TrainingLog]:
-    """
-    Charge un log si le fichier existe, sinon retourne None.
-    """
+def maybe_load(path: str):
     if not os.path.exists(path):
         return None
     return read_csv(path)
 
 
+# =============================================================================
+# Dashboard récapitulatif
+# =============================================================================
+
+def plot_dashboard(simple, maze):
+    """
+    Génère un tableau de bord récapitulatif en 2x2 (plots/dashboard.png).
+
+    Disposition :
+    - Haut gauche  : Score par épisode
+    - Haut droite  : Récompense totale par épisode
+    - Bas gauche   : Étapes par épisode
+    - Bas droite   : Décroissance Epsilon
+    """
+    fig, axes = plt.subplots(2, 2, figsize=(13, 8))
+    fig.patch.set_facecolor("#F4F6F9")
+    fig.suptitle("RL Training — Tableau de bord",
+                 fontsize=15, fontweight="bold", y=1.01, color="#222222")
+
+    def styled_ax(ax, title, xlabel, ylabel):
+        ax.set_facecolor("#F4F6F9")
+        ax.set_title(title, fontweight="bold", fontsize=10, pad=8)
+        ax.set_xlabel(xlabel, fontsize=9)
+        ax.set_ylabel(ylabel, fontsize=9)
+        ax.grid(True, linestyle="--", alpha=0.35)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+
+    # --- Haut gauche : Score ---
+    ax = axes[0, 0]
+    if simple:
+        ax.plot(simple.episodes, simple.scores, color=COLOR_SIMPLE, linewidth=1.2, label="Simple")
+    if maze:
+        ax.plot(maze.episodes, maze.scores, color=COLOR_MAZE, linewidth=1.2, label="Maze")
+    styled_ax(ax, "Score par épisode", "Épisode", "Score")
+    ax.legend(framealpha=0.5, fontsize=8)
+
+    # --- Haut droite : Récompense totale ---
+    ax = axes[0, 1]
+    if simple:
+        ax.plot(simple.episodes, simple.total_rewards, color=COLOR_SIMPLE, linewidth=1.2, label="Simple")
+    if maze:
+        ax.plot(maze.episodes, maze.total_rewards, color=COLOR_MAZE, linewidth=1.2, label="Maze")
+    styled_ax(ax, "Récompense totale par épisode", "Épisode", "Total Reward")
+    ax.legend(framealpha=0.5, fontsize=8)
+
+    # --- Bas gauche : Étapes ---
+    ax = axes[1, 0]
+    if simple:
+        ax.plot(simple.episodes, simple.steps, color=COLOR_SIMPLE, linewidth=1.2, label="Simple")
+    if maze:
+        ax.plot(maze.episodes, maze.steps, color=COLOR_MAZE, linewidth=1.2, label="Maze")
+    styled_ax(ax, "Étapes par épisode", "Épisode", "Steps")
+    ax.legend(framealpha=0.5, fontsize=8)
+
+    # --- Bas droite : Epsilon ---
+    ax = axes[1, 1]
+    if simple:
+        ax.plot(simple.episodes, simple.epsilons, color=COLOR_SIMPLE, linewidth=1.5, label="Simple")
+    if maze:
+        ax.plot(maze.episodes, maze.epsilons, color=COLOR_MAZE, linewidth=1.5, label="Maze")
+    styled_ax(ax, "Décroissance Epsilon", "Épisode", "Epsilon")
+    ax.legend(framealpha=0.5, fontsize=8)
+
+    ts = datetime.now().strftime("%d/%m/%Y %H:%M")
+    fig.text(0.99, -0.01, f"Généré le {ts}", ha="right", va="bottom",
+             fontsize=7, color="#AAAAAA")
+
+    fig.tight_layout()
+    save_plot(fig, "dashboard.png")
+    plt.close(fig)
+
+
+# =============================================================================
+# Point d'entrée
+# =============================================================================
+
 def main():
-    """
-    Point d'entrée :
-    - charge les 2 logs si disponibles
-    - génère graphes par grille
-    - génère graphes comparatifs si les deux sont présents
-    """
     simple = maybe_load(LOG_SIMPLE)
     maze = maybe_load(LOG_MAZE)
 
@@ -206,39 +231,27 @@ def main():
     # Graphes individuels
     # ==================================================
     def per_grid(prefix: str, log: TrainingLog):
-        # calculer moyennes mobiles utiles
-        ma_score = moving_avg(log.scores, window=100)
-        ma_steps = moving_avg(log.steps, window=100)
-        ma_reward = moving_avg(log.total_rewards, window=100)
-
-        # figure unique avec sous‑graphiques pour les principales métriques
         fig, axes = plt.subplots(3, 2, figsize=(12, 10), sharex=True)
         axes = axes.flatten()
 
-        axes[0].plot(log.episodes, log.scores, label="Score")
-        axes[0].plot(log.episodes, ma_score, linestyle='--', label="Score MA100")
+        axes[0].plot(log.episodes, log.scores)
         axes[0].set_title(f"{prefix.upper()} - Score")
-        axes[0].legend()
         axes[0].grid(True, alpha=0.25)
 
         axes[1].plot(log.episodes, log.avg100, color='orange')
         axes[1].set_title(f"{prefix.upper()} - Avg Score (100)")
         axes[1].grid(True, alpha=0.25)
 
-        axes[2].plot(log.episodes, log.total_rewards, label="Reward")
-        axes[2].plot(log.episodes, ma_reward, linestyle='--', label="Reward MA100")
+        axes[2].plot(log.episodes, log.total_rewards)
         axes[2].set_title(f"{prefix.upper()} - Total Reward")
-        axes[2].legend()
         axes[2].grid(True, alpha=0.25)
 
         axes[3].plot(log.episodes, log.epsilons)
         axes[3].set_title(f"{prefix.upper()} - Epsilon")
         axes[3].grid(True, alpha=0.25)
 
-        axes[4].plot(log.episodes, log.steps, label="Steps")
-        axes[4].plot(log.episodes, ma_steps, linestyle='--', label="Steps MA100")
+        axes[4].plot(log.episodes, log.steps)
         axes[4].set_title(f"{prefix.upper()} - Steps")
-        axes[4].legend()
         axes[4].grid(True, alpha=0.25)
 
         axes[5].plot(log.episodes, log.q_states)
@@ -275,10 +288,6 @@ def main():
     # Graphes comparatifs (si les deux logs existent)
     # ==================================================
     if simple is not None and maze is not None:
-        # also plot moving averages for each metric
-        ma_simple_score = moving_avg(simple.scores, 100)
-        ma_maze_score = moving_avg(maze.scores, 100)
-
         plot_compare(
             simple.episodes, simple.avg100, "Simple",
             maze.episodes, maze.avg100, "Maze",
@@ -286,7 +295,6 @@ def main():
             "Episode", "Avg Score (100)",
             "compare_01_avg100.png"
         )
-
         plot_compare(
             simple.episodes, simple.total_rewards, "Simple",
             maze.episodes, maze.total_rewards, "Maze",
@@ -294,7 +302,6 @@ def main():
             "Episode", "Total Reward",
             "compare_02_total_reward.png"
         )
-
         plot_compare(
             simple.episodes, simple.q_states, "Simple",
             maze.episodes, maze.q_states, "Maze",
@@ -302,7 +309,6 @@ def main():
             "Episode", "Q States",
             "compare_03_q_states.png"
         )
-
         plot_compare(
             simple.episodes, simple.steps, "Simple",
             maze.episodes, maze.steps, "Maze",
@@ -310,6 +316,11 @@ def main():
             "Episode", "Steps",
             "compare_04_steps.png"
         )
+
+    # ==================================================
+    # Dashboard récapitulatif
+    # ==================================================
+    plot_dashboard(simple, maze)
 
     print("\nGraphes générés dans le dossier: plots/")
 
