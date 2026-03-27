@@ -28,7 +28,6 @@ session.algo = "A*"
 # ainsi que le nombre d'étapes effectuées.
 stats_db.end_game(session, final_score=5, steps=10)
 
-
 # Récupération d'une connexion à la base de données.
 conn = stats_db.get_conn()
 

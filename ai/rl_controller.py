@@ -4,34 +4,16 @@ Contrôleur qui connecte :
 - l'agent Q-Learning (Q-table)
 - le jeu Snake (direction absolue dx, dy)
 
-Rôle :
-------
-Ce module est le "pont" entre le monde RL (état -> action) et le monde jeu
-(direction réelle du snake dans la grille).
-
 Il :
-1) crée un agent QLearningAgent en mode évaluation (epsilon=0 par défaut)
+1) crée un agent QLearningAgent
 2) charge automatiquement la Q-table appropriée selon le type de grille
-3) à chaque frame / step : récupère l'état, choisit une action, puis convertit
+3) à chaque step : récupère l'état, choisit une action, puis convertit
    cette action relative (gauche / tout droit / droite) en mouvement absolu (dx, dy)
 
 Modèles attendus :
 -----------------
 - Grille SIMPLE     -> models/q_table_simple.pkl
 - Grille MAZE       -> models/q_table_maze.pkl
-
-Exemple :
----------
-    ctrl = RLController(grid_type=GridType.SIMPLE)
-    move = ctrl.next_move(rl_env)      # (dx, dy)
-    env.step(move)
-
-Notes importantes :
-------------------
-- Ici on utilise epsilon_eval=0.0 par défaut pour éviter l'exploration en jeu.
-  On veut que l'agent applique ce qu'il a appris (exploitation pure).
-- La logique "action relative -> direction absolue" est déléguée à rl_env via
-  `_action_to_direction(...)`, car rl_env connaît la représentation exacte des actions.
 """
 
 from __future__ import annotations
@@ -94,9 +76,7 @@ class RLController:
         self.model_simple = model_simple
         self.model_maze = model_maze
 
-        # Agent en mode évaluation (pas d'apprentissage ici)
-        # alpha/gamma sont sans impact direct si on ne fait pas update(),
-        # mais on les garde cohérents avec l'entraînement.
+        # Agent en mode évaluation
         self.agent = QLearningAgent(alpha=0.1, gamma=0.9, epsilon=epsilon_eval)
 
         # Choix du modèle selon la grille

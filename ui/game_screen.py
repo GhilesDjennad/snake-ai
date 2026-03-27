@@ -115,7 +115,7 @@ def draw_snake(surface, body, ox, oy, cp):
             hl.fill((255, 255, 255, 50))
             surface.blit(hl, (rx + 2, ry + 2))
 
-    # ── Yeux sur la tête ──
+    # Yeux sur la tête
     if n == 0:
         return
 

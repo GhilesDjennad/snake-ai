@@ -1,18 +1,6 @@
 """
 Implémentation d'un agent Q-Learning basé sur une Q-table.
 
-Principe du Q-Learning :
------------------------
-Le Q-Learning est un algorithme de Reinforcement Learning (RL) qui apprend
-une politique optimale en estimant la valeur des actions dans chaque état.
-
-On apprend une fonction :
-    Q(state, action)
-
-qui représente la "qualité" d'une action dans un état donné.
-
-Dans ce projet :
------------------------
 - Un état est encodé sous forme d'un entier (state: int).
 - Les actions possibles sont :
     0 → tourner à gauche
@@ -102,11 +90,6 @@ class QLearningAgent:
         """
         Choisit une action selon la stratégie epsilon-greedy.
 
-        Principe :
-        ----------
-        - Avec probabilité epsilon → exploration (action aléatoire)
-        - Sinon → exploitation (meilleure action selon Q)
-
         Parameters
         ----------
         state : int
@@ -161,7 +144,7 @@ class QLearningAgent:
         q_values = self._q(state)
         old_q = q_values[action]
 
-        # Calcul de la cible (target)
+        # Calcul de la cible
         if done:
             target = reward
         else:

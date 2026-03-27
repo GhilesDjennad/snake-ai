@@ -3,7 +3,6 @@ import pygame
 _game_screen_instance = None
 _menu_screen_instance = None
 
-
 def _get_game_screen(screen):
     """
     Retourne l'instance de GameScreen associée à la surface donnée.
@@ -53,7 +52,6 @@ def _get_menu_screen(screen, grid_type=None):
     """
     global _menu_screen_instance
 
-    # Même logique que pour l'écran de jeu :
     # on réutilise l'instance existante tant que la surface est la même.
     if _menu_screen_instance is None or _menu_screen_instance.screen is not screen:
         from ui.menu_screen import MenuScreen

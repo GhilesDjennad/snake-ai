@@ -6,18 +6,6 @@ Rôle :
 Ce module définit les murs fixes du jeu, en particulier :
 - les bordures de la grille (limites du terrain)
 - éventuellement d'autres obstacles
-
-Dans l'état actuel :
--------------------
-- Les murs correspondent uniquement aux bordures (cadre du jeu).
-- Les positions des murs sont stockées dans un `set` pour un accès rapide O(1).
-
-Utilisation typique :
---------------------
-walls = Walls(grid_size=20)
-
-if walls.is_wall((x, y)):
-    print("Collision avec un mur")
 """
 
 from typing import Set, Tuple

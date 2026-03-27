@@ -8,10 +8,6 @@ Ce module centralise tous les paramètres :
 - vitesse du jeu (FPS)
 - palette de couleurs
 - types de grille (SIMPLE / OBSTACLES)
-
-Utilisation :
--------------
-from game.settings import GRID_SIZE, FPS, GridType
 """
 
 from enum import Enum

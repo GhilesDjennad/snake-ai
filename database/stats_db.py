@@ -10,10 +10,6 @@ Ce module centralise tout ce qui concerne :
 - la récupération de statistiques globales ;
 - la récupération des parties récentes pour l'interface.
 
-Base utilisée :
----------------
-database/saves.db
-
 Table principale :
 ------------------
 games
@@ -44,14 +40,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional, List, Tuple
 
-
-# =============================================================================
-# Configuration
-# =============================================================================
-
 # Chemin vers le fichier de base de données SQLite.
 DB_PATH = "database/saves.db"
-
 
 # =============================================================================
 # Connexion / initialisation
@@ -63,8 +53,7 @@ def get_conn() -> sqlite3.Connection:
 
     Cette fonction :
     - crée le dossier `database/` s'il n'existe pas ;
-    - active les contraintes de clé étrangère ;
-    - active le mode WAL pour améliorer les performances.
+    - active les contraintes de clé étrangère.
 
     Returns
     -------
@@ -320,11 +309,6 @@ def get_stats_summary() -> dict:
         }
     }
 
-    Remarque :
-    ----------
-    Cette structure est volontairement compatible avec `ui.stats_screen`,
-    qui attend un dictionnaire avec les clés `"A*"` et `"RL"`.
-
     Returns
     -------
     dict
@@ -383,9 +367,6 @@ def get_recent_games(limit: Optional[int] = None) -> List[dict]:
     """
     Retourne les parties les plus récentes sous forme de dictionnaires.
 
-    Si `limit` vaut None, toutes les lignes sont renvoyées.
-    C'est utile pour alimenter un tableau scrollable côté interface.
-
     Les champs retournés sont adaptés à l'UI :
     - episode
     - algo
@@ -398,15 +379,6 @@ def get_recent_games(limit: Optional[int] = None) -> List[dict]:
     - grid_type
     - started_at
     - finished_at
-
-    Notes :
-    -------
-    - `status` est dérivé ici simplement :
-        score > 0  -> "OK"
-        sinon      -> "KO"
-    - `time` est calculé à partir de `duration_ms`
-    - `explored` n'existe pas réellement dans la base actuelle ;
-      on renvoie donc "—" pour conserver la compatibilité UI.
 
     Parameters
     ----------

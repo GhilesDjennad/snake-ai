@@ -4,18 +4,12 @@ Implémentation de l'algorithme de recherche de chemin A* (A-star) sur une grill
 Ce module est utilisé pour trouver un chemin optimal entre une position de départ et une
 position d'arrivée dans une grille carrée, en évitant des cases bloquées (murs/obstacles).
 
-Principe (rappel) :
+Principe :
 - Chaque nœud représente une case (x, y).
 - A* combine :
     - g(n) : coût réel depuis le départ jusqu'au nœud n
     - h(n) : heuristique (estimation) du coût restant jusqu'à l'objectif
     - f(n) = g(n) + h(n) : score total utilisé pour choisir le prochain nœud à explorer
-
-Hypothèses / contraintes :
-- Mouvement en 4 directions (haut, bas, gauche, droite).
-- Chaque déplacement coûte 1.
-- Grille carrée : x et y dans [0, grid_size - 1].
-- blocked est un ensemble (ou liste) de positions (x, y) interdites.
 
 Retour :
 - Liste de positions [(x1,y1), (x2,y2), ...] de start à goal incluse, si un chemin existe.
@@ -47,7 +41,7 @@ class Node:
     parent : Node | None
         Référence vers le nœud parent (permet de reconstruire le chemin).
     g : int
-        Coût réel depuis le départ (start) jusqu'à ce nœud.
+        Coût réel depuis le départ jusqu'à ce nœud.
     h : int
         Heuristique (estimation) du coût restant jusqu'à l'objectif (goal).
     f : int
@@ -66,11 +60,6 @@ class Node:
     def __eq__(self, other: object) -> bool:
         """
         Deux nœuds sont considérés identiques si leur position est identique.
-
-        Notes
-        -----
-        On compare ici uniquement la position, pas les coûts g/h/f.
-        Cela permet de détecter un "même état" déjà présent dans open_list.
         """
         if not isinstance(other, Node):
             return False
@@ -94,12 +83,6 @@ def manhattan(pos1: Position, pos2: Position) -> int:
     -------
     int
         |x1-x2| + |y1-y2|
-
-    Pourquoi Manhattan ?
-    --------------------
-    - Adaptée aux déplacements en 4 directions (pas de diagonales).
-    - Elle est admissible (ne surestime pas) si chaque mouvement coûte 1,
-      donc A* reste optimal.
     """
     return abs(pos1[0] - pos2[0]) + abs(pos1[1] - pos2[1])
 
@@ -130,14 +113,6 @@ def astar(
     list[(int, int)] | None
         - Une liste de positions du chemin (start -> goal), si trouvé.
         - None si aucun chemin n'existe.
-
-    Détails d'implémentation
-    ------------------------
-    - open_list : liste des nœuds à explorer (frontière), choisie par min(f).
-    - closed_set : ensemble des positions déjà explorées (pour éviter les boucles).
-    - Voisins : 4 directions (N,S,O,E).
-    - Coût mouvement : +1 à chaque étape.
-
     """
     # Convertir blocked en set pour que "pos in blocked" soit en O(1)
     blocked_set: Set[Position] = set(blocked)
@@ -150,12 +125,12 @@ def astar(
     closed_set: Set[Position] = set()
 
     while open_list:
-        # 1) On choisit le nœud avec le plus petit f (meilleure priorité)
+        # On choisit le nœud avec le plus petit f (meilleure priorité)
         current_node = min(open_list, key=lambda n: n.f)
         open_list.remove(current_node)
         closed_set.add(current_node.position)
 
-        # 2) Si on atteint l'objectif, on reconstruit le chemin en remontant les parents
+        # Si on atteint l'objectif, on reconstruit le chemin en remontant les parents
         if current_node == goal_node:
             path: List[Position] = []
             while current_node is not None:
@@ -163,7 +138,7 @@ def astar(
                 current_node = current_node.parent
             return path[::-1]  # inverse pour avoir start -> goal
 
-        # 3) Générer les voisins (haut, bas, gauche, droite)
+        # Générer les voisins (haut, bas, gauche, droite)
         x, y = current_node.position
         neighbors: Sequence[Position] = (
             (x, y - 1),  # haut
@@ -173,27 +148,27 @@ def astar(
         )
 
         for pos in neighbors:
-            # 3.1) Ignorer les positions hors de la grille
+            # Ignorer les positions hors de la grille
             if pos[0] < 0 or pos[0] >= grid_size or pos[1] < 0 or pos[1] >= grid_size:
                 continue
 
-            # 3.2) Ignorer les cases bloquées
+            # Ignorer les cases bloquées
             if pos in blocked_set:
                 continue
 
-            # 3.3) Ignorer les positions déjà explorées
+            # Ignorer les positions déjà explorées
             if pos in closed_set:
                 continue
 
-            # 3.4) Créer le nœud voisin avec current_node comme parent
+            # Créer le nœud voisin avec current_node comme parent
             neighbor = Node(pos, current_node)
 
-            # 3.5) Calculer les coûts g/h/f
+            # Calculer les coûts g/h/f
             neighbor.g = current_node.g + 1
             neighbor.h = manhattan(pos, goal)
             neighbor.f = neighbor.g + neighbor.h
 
-            # 3.6) Si un nœud identique existe déjà dans open_list,
+            # Si un nœud identique existe déjà dans open_list,
             # on garde le meilleur (celui avec le g le plus petit).
             existing = next((n for n in open_list if n == neighbor), None)
             if existing is not None and neighbor.g >= existing.g:

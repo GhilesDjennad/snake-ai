@@ -1,5 +1,5 @@
 """
-Implémentation du Snake (serpent) dans le jeu.
+Implémentation du Snake dans le jeu.
 
 Rôle :
 ------
