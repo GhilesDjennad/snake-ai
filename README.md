@@ -1,17 +1,20 @@
 # Snake AI
 
-**Snake AI** est un projet Python mettant en œuvre le jeu classique Snake enrichi de deux modes d'intelligence artificielle : un algorithme de recherche de chemin **A\*** et un agent d'**apprentissage par renforcement** (Q-Learning). Le projet a vocation pédagogique : expérimenter des algorithmes d'IA dans un environnement ludique et visuel.
+**Snake AI** est le jeu Snake écrit en Python avec Pygame. Il se joue au clavier ou se laisse piloter par deux intelligences artificielles : un algorithme de recherche de chemin **A\*** et un agent d'**apprentissage par renforcement** (Q-Learning). Dans le jeu, le projet s'appelle **SnA\*KLR**.
+
+Le but est pédagogique : voir ces deux approches jouer en direct, puis les comparer avec des mesures.
 
 ---
 
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
-- [Prérequis & Installation](#prérequis--installation)
+- [Résultats](#résultats)
+- [Prérequis et installation](#prérequis-et-installation)
 - [Lancer le jeu](#lancer-le-jeu)
 - [Modes de jeu](#modes-de-jeu)
 - [Entraîner un agent RL](#entraîner-un-agent-rl)
-- [Visualiser l'entraînement](#visualiser-lentraînement)
+- [Évaluer et comparer](#évaluer-et-comparer)
 - [Tests](#tests)
 - [Structure du projet](#structure-du-projet)
 - [Base de données](#base-de-données)
@@ -20,28 +23,50 @@
 
 ## Fonctionnalités
 
-- 🎮 **Jeu Snake classique** jouable au clavier.
-- 🗺️ **Deux types de grilles** :
-  - `SIMPLE` : murs uniquement en bordure.
-  - `OBSTACLES` : murs internes générés aléatoirement.
-- 🤖 **Mode A\*** : chemin optimal calculé dynamiquement vers la nourriture.
-- 🧠 **Mode RL (Q-Learning)** : agent entraîné sur 128 états locaux, capable d'apprendre une politique de navigation.
-- 💾 **Sauvegarde automatique** des statistiques de parties dans une base SQLite.
-- 📈 **Scripts d'entraînement et de visualisation** des courbes de progression.
-- 🔊 **Effets sonores** (clics, manger, fin de partie) chargés depuis `assets/sounds/`.
-- ✅ **Tests unitaires** pour l'agent et l'environnement RL.
+- 🎮 **Jeu Snake** jouable au clavier, sur une grille de 25 × 25 cases.
+- 🗺️ **Deux grilles** :
+  - **vide** (`SIMPLE`) : des murs uniquement en bordure ;
+  - **labyrinthe** (`OBSTACLES`) : environ 20 % de murs internes, tirés au hasard à chaque partie.
+- 🤖 **Mode A\*** : le chemin le plus court vers la nourriture est recalculé à chaque pas et affiché sur la grille.
+- 🧠 **Mode Q-Learning** : un agent entraîné, avec une Q-table par grille.
+- 💾 **Statistiques** de chaque partie enregistrées dans une base SQLite et consultables dans l'écran *Statistics*.
+- 📈 **Scripts** d'entraînement, de graphes et d'évaluation.
+- 🔊 **Effets sonores** et mode plein écran.
 
 ---
 
-## Prérequis & Installation
+## Résultats
 
-**Python 3.8+** requis. Installez les dépendances avec :
+Sur 500 parties par algorithme et par grille, obtenues avec `python evaluate.py` :
+
+| Grille | Algorithme | Score moyen | Marge (95 %) | Médiane | Maximum |
+|---|---|---|---|---|---|
+| Vide | A* | 78,3 | ± 2,0 | 78 | 148 |
+| Vide | RL | 79,6 | ± 1,8 | 81 | 131 |
+| Vide | Aléatoire | 0,1 | ± 0,0 | 0 | 2 |
+| Labyrinthe | A* | 11,4 | ± 0,9 | 9 | 65 |
+| Labyrinthe | RL | 11,4 | ± 0,9 | 8 | 59 |
+| Labyrinthe | Aléatoire | 0,0 | ± 0,0 | 0 | 1 |
+
+Le score compte la nourriture mangée pendant une partie.
+
+- **L'agent RL fait jeu égal avec A\*** : l'écart entre les deux reste dans la marge d'erreur.
+- **C'est logique, vu la conception de l'agent** : dans son état, la direction de la nourriture est celle du prochain pas du chemin A\*. L'agent a appris à suivre ce guide, tout en évitant les obstacles immédiats grâce à ses trois indicateurs de danger.
+- **L'agent a bien appris quelque chose** : un joueur qui tourne au hasard ne mange presque rien.
+- **Les fins de partie diffèrent** : A\* s'arrête dès qu'il ne trouve plus de chemin vers la nourriture, alors que l'agent RL continue jusqu'à la collision.
+- **Le labyrinthe est difficile pour tous** : ses murs, tirés au hasard, créent souvent des impasses.
+
+---
+
+## Prérequis et installation
+
+**Python 3.10, 3.11 ou 3.12** : Matplotlib 3.10 demande au moins Python 3.10, et la version de NumPy figée dans `requirements.txt` (1.26.4) n'existe pas en version précompilée pour Python 3.13.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Les dépendances principales incluent `pygame`, `numpy` et `matplotlib`.
+Les dépendances sont `pygame`, `numpy` et `matplotlib`.
 
 ---
 
@@ -51,19 +76,25 @@ Les dépendances principales incluent `pygame`, `numpy` et `matplotlib`.
 python main.py
 ```
 
-Une fenêtre Pygame s'ouvre. Naviguez dans le menu avec les flèches `↑` / `↓` et validez avec `Entrée`.
+Une fenêtre Pygame s'ouvre sur l'écran d'accueil. Dans le menu, naviguez avec `↑` / `↓` et validez avec `Entrée` :
+
+- **Play** lance une partie ;
+- **Settings** change de grille (vide ou labyrinthe) ;
+- **Statistics** affiche les statistiques des parties enregistrées ;
+- **Exit** quitte le jeu.
 
 ### Contrôles en jeu
 
 | Touche | Action |
 |--------|--------|
 | `↑` `↓` `←` `→` | Déplacement manuel |
-| `A` | Activer / désactiver le mode A\* |
-| `R` | Activer / désactiver le mode RL |
+| `A` | Activer ou désactiver le mode A\* |
+| `R` | Activer ou désactiver le mode RL |
 | `N` | Nouvelle partie |
-| `ESC` | Revenir au menu et enregistrer |
+| `Échap` | Revenir au menu et enregistrer la partie |
+| `F` | Plein écran |
 
-> **Note :** Les modes A\* et RL sont mutuellement exclusifs : activer l'un désactive l'autre automatiquement.
+> **Note :** les modes A\* et RL s'excluent : activer l'un désactive l'autre. Le panneau de droite indique le mode et la grille en cours ; tout se pilote au clavier.
 
 ---
 
@@ -71,11 +102,22 @@ Une fenêtre Pygame s'ouvre. Naviguez dans le menu avec les flèches `↑` / `�
 
 ### Mode A\*
 
-Le serpent calcule à chaque pas le chemin le plus court vers la nourriture en évitant les obstacles et son propre corps. C'est une solution déterministe et optimale en termes de distance.
+À chaque pas, A\* cherche le chemin le plus court entre la tête du serpent et la nourriture, avec la distance de Manhattan comme heuristique. Sont interdits : les murs, le corps du serpent (sauf la queue, qui va se libérer) et la case juste derrière la tête, pour éviter un demi-tour.
 
-### Mode RL (Q-Learning)
+La nourriture est placée en priorité à un endroit qu'A\* peut atteindre : jusqu'à 100 essais au hasard, puis n'importe quelle case libre. Si A\* ne trouve plus de chemin, la partie s'arrête.
 
-L'agent apprend une politique de navigation par essais et erreurs. L'état est encodé localement sur 7 bits (128 états possibles), ce qui rend l'apprentissage rapide et la Q-table légère. La politique apprise est sauvegardée dans `models/` et rechargée automatiquement au lancement.
+### Mode Q-Learning
+
+- **Actions** : trois actions relatives à la direction du serpent : tourner à gauche, aller tout droit, tourner à droite.
+- **État** : 7 bits, soit 128 états possibles :
+  - un danger devant, à gauche ou à droite (mur ou corps) ;
+  - la direction de la nourriture : devant, derrière, à gauche ou à droite.
+
+  Cette direction est celle du **prochain pas du chemin A\*** quand il existe, et celle de la nourriture sinon.
+- **Récompenses** : +10 quand le serpent mange, −10 en cas de collision, −0,03 à chaque pas, +0,2 s'il se rapproche de la nourriture et −0,1 s'il s'en éloigne, plus des pénalités contre les boucles.
+- **Apprentissage** : α = 0,1 et γ = 0,9. L'exploration ε part de 1 et diminue jusqu'à 0,05 (× 0,995 à chaque épisode).
+
+En jeu, l'agent n'explore plus : il choisit toujours la meilleure action de sa Q-table. Les Q-tables sont rechargées automatiquement depuis `models/`.
 
 ---
 
@@ -85,32 +127,47 @@ L'agent apprend une politique de navigation par essais et erreurs. L'état est e
 python train_rl.py --grid simple --episodes 2000 --max_steps 5000
 ```
 
-### Options disponibles
-
 | Option | Valeurs | Description |
 |--------|---------|-------------|
-| `--grid` | `simple`, `maze`, `both` | Type de grille d'entraînement |
-| `--episodes` | entier | Nombre d'épisodes (recommandé : 1 000 – 10 000) |
-| `--max_steps` | entier | Limite de pas par épisode |
-| `--debug` | — | Active les logs détaillés |
+| `--grid` | `simple`, `maze`, `both` | Grille d'entraînement (`maze` correspond au labyrinthe) |
+| `--episodes` | entier | Nombre d'épisodes (2 000 par défaut) |
+| `--max_steps` | entier | Nombre maximal de pas par épisode (5 000 par défaut) |
+| `--debug` | — | Affiche le détail des états, des actions et des récompenses |
 
-### Sorties générées
+Un épisode s'arrête aussi après 250 pas sans manger, avec une pénalité.
 
-- **`logs/rl_train_<grid>.csv`** : métriques d'entraînement (score, récompense, epsilon…)
-- **`models/q_table_<grid>.pkl`** : Q-table sérialisée, chargée automatiquement en jeu
+Fichiers produits :
+
+- **`logs/rl_train_<grid>.csv`** : score, récompense totale, nombre de pas, ε, score moyen sur 100 épisodes et nombre d'états appris ;
+- **`models/q_table_<grid>.pkl`** : la Q-table, rechargée automatiquement en jeu.
+
+Les Q-tables fournies ont été entraînées sur 2 000 épisodes par grille.
 
 ---
 
-## Visualiser l'entraînement
+## Évaluer et comparer
+
+| Commande | Résultat |
+|----------|----------|
+| `python evaluate.py` | Fait jouer A\*, l'agent RL et un joueur aléatoire sur 500 parties par grille, sans affichage, et affiche le tableau des [résultats](#résultats). Option : `--games` pour changer le nombre de parties. |
+| `python plot_training.py` | Trace les courbes d'entraînement dans `plots/` à partir des fichiers CSV de `logs/`. |
+| `python compare_data.py` | Trace des graphes de comparaison dans `compare_graphes/` à partir des parties enregistrées dans la base SQLite. |
+
+Les parties de `evaluate.py` sont reproductibles : chacune utilise sa propre graine aléatoire. Le script n'écrit rien dans la base de données.
+
+---
+
+## Tests
+
+Les fichiers du dossier `tests/` sont des scripts de vérification, à lancer avec Python :
 
 ```bash
-python plot_training.py
+python tests/test_agent.py    # Q-table, choix d'action et mise à jour
+python tests/test_rl_env.py   # environnement RL et chargement des Q-tables
+python tests/test_db.py       # enregistrement d'une partie dans la base
 ```
 
-Génère des graphiques dans `plots/` à partir des CSV produits lors de l'entraînement :
-
-- Courbes d'évolution du score, de la récompense cumulative et d'epsilon.
-- Comparaison côte à côte des grilles `simple` et `maze`.
+> ⚠️ `tests/test_db.py` supprime `database/saves.db` avant de s'exécuter : toutes les statistiques enregistrées sont alors perdues.
 
 ---
 
@@ -118,32 +175,47 @@ Génère des graphiques dans `plots/` à partir des CSV produits lors de l'entra
 
 ```
 snake-ai/
-├── ai/                    # Intelligence artificielle
-│   ├── astar.py           #   Algorithme A*
-│   ├── rl_agent.py        #   Agent Q-Learning
-│   └── rl_controller.py   #   Contrôleur RL en jeu
+├── ai/                       # Intelligence artificielle
+│   ├── astar.py              #   Algorithme A*
+│   ├── q_learning.py         #   Agent Q-Learning (Q-table)
+│   └── rl_controller.py      #   Pilotage du serpent par l'agent en jeu
 │
-├── game/                  # Logique du jeu
-│   ├── grid.py            #   Génération et gestion de la grille
-│   ├── snake.py           #   Entité serpent
-│   ├── environment.py     #   Environnement RL (états, récompenses)
-│   └── renderer.py        #   Rendu Pygame
+├── game/                     # Logique du jeu
+│   ├── environment.py        #   Partie : serpent, nourriture, score, mode A*
+│   ├── rl_environment.py     #   Environnement RL : états, actions, récompenses
+│   ├── snake.py              #   Serpent
+│   ├── food.py               #   Nourriture, placée là où A* peut l'atteindre
+│   ├── walls.py              #   Murs
+│   ├── settings.py           #   Dimensions, couleurs, types de grille
+│   └── grid/                 #   Grille vide et labyrinthe
 │
-├── database/              # Persistance
-│   └── stats_db.py        #   Gestion SQLite des statistiques
+├── ui/                       # Interface Pygame
+│   ├── screen_manager.py     #   Navigation entre les écrans
+│   ├── splash_screen.py      #   Écran d'accueil
+│   ├── menu_screen.py        #   Menu
+│   ├── game_screen.py        #   Écran de jeu
+│   ├── stats_screen.py       #   Statistiques
+│   ├── components.py         #   Boutons, textes, couleurs
+│   ├── display_manager.py    #   Fenêtre et plein écran
+│   └── sound_manager.py      #   Effets sonores
 │
-├── assets/
-│   └── sounds/            # Effets sonores
+├── database/                 # Persistance
+│   ├── stats_db.py           #   Accès à la base SQLite
+│   └── saves.db              #   Base des parties jouées
 │
-├── logs/                  # CSV d'entraînement (générés)
-├── models/                # Q-tables sauvegardées (générées)
-├── plots/                 # Graphiques générés
-├── tests/                 # Tests unitaires
+├── assets/sounds/            # Effets sonores
+├── logs/                     # CSV d'entraînement
+├── models/                   # Q-tables entraînées
+├── plots/                    # Courbes d'entraînement
+├── compare_graphes/          # Graphes tirés de la base
+├── tests/                    # Scripts de vérification
 │
-├── main.py                # Point d'entrée — jeu
-├── train_rl.py            # Script d'entraînement RL
-├── plot_training.py       # Script de génération de graphiques
-├── requirements.txt       # Dépendances Python
+├── main.py                   # Point d'entrée du jeu
+├── train_rl.py               # Entraînement de l'agent
+├── evaluate.py               # Évaluation sur de nombreuses parties
+├── plot_training.py          # Courbes d'entraînement
+├── compare_data.py           # Graphes à partir de la base
+├── requirements.txt          # Dépendances Python
 └── README.md
 ```
 
@@ -151,20 +223,21 @@ snake-ai/
 
 ## Base de données
 
-Les statistiques de chaque partie sont enregistrées dans `database/saves.db` (SQLite).
+Chaque partie jouée dans l'interface est enregistrée dans `database/saves.db`, dans la table `games` : grille, algorithme, score, nombre de pas, durée, dates de début et de fin. La base est créée automatiquement à la première partie.
 
-Le module `database/stats_db.py` expose les fonctions suivantes :
+Le module `database/stats_db.py` expose notamment :
 
 | Fonction | Description |
 |----------|-------------|
-| `start_game()` | Initialise un enregistrement de partie |
-| `end_game(score, duration, algo)` | Finalise et sauvegarde les stats |
-| `get_best_scores()` | Récupère les meilleurs scores |
-| `get_average_by_algo()` | Calcule les moyennes par algorithme |
-
-La base est créée automatiquement au premier lancement si elle n'existe pas.
+| `start_game(grid_type, algo)` | Ouvre l'enregistrement d'une partie |
+| `end_game(session, final_score, steps)` | Termine et sauvegarde la partie |
+| `top_scores(limit)` | Meilleurs scores |
+| `avg_by_algo()` | Moyennes par algorithme |
+| `get_stats_summary()` | Résumé utilisé par l'écran *Statistics* |
+| `get_recent_games(limit)` | Dernières parties jouées |
 
 ---
 
-## 👨‍💻 Développeur
-**Ghiles DJENNAD**
+## Auteur
+
+**Ghiles Djennad**
