@@ -1,0 +1,19 @@
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Base des parties jouées (recréée automatiquement à la première partie)
+database/saves.db
+
+# Environnements virtuels
+.venv/
+venv/
+
+# Tests
+.pytest_cache/
+
+# Fichiers d'éditeur et du système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
