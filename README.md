@@ -4,6 +4,8 @@
 
 Le but est pédagogique : voir ces deux approches jouer en direct, puis les comparer avec des mesures.
 
+![Partie en mode A* sur la grille vide : le chemin calculé vers la nourriture est tracé en jaune](docs/images/jeu-astar.png)
+
 ---
 
 ## Sommaire
@@ -49,6 +51,8 @@ Sur 500 parties par algorithme et par grille, obtenues avec `python evaluate.py`
 | Labyrinthe | Aléatoire | 0,0 | ± 0,0 | 0 | 1 |
 
 Le score compte la nourriture mangée pendant une partie.
+
+![Score moyen sur 500 parties : A* et Q-Learning font jeu égal sur les deux grilles, le hasard ne mange presque rien](docs/images/score-sur-500-parties.png)
 
 - **L'agent RL fait jeu égal avec A\*** : l'écart entre les deux reste dans la marge d'erreur.
 - **C'est logique, vu la conception de l'agent** : dans son état, la direction de la nourriture est celle du prochain pas du chemin A\*. L'agent a appris à suivre ce guide, tout en évitant les obstacles immédiats grâce à ses trois indicateurs de danger.
@@ -143,6 +147,8 @@ Fichiers produits :
 
 Les Q-tables fournies ont été entraînées sur 2 000 épisodes par grille.
 
+![Score moyen sur les 100 derniers épisodes pendant l'entraînement, sur la grille vide et sur le labyrinthe](docs/images/apprentissage.png)
+
 ---
 
 ## Évaluer et comparer
@@ -201,7 +207,7 @@ snake-ai/
 │
 ├── database/                 # Persistance
 │   ├── stats_db.py           #   Accès à la base SQLite
-│   └── saves.db              #   Base des parties jouées
+│   └── saves.db              #   Base des parties jouées (créée à la première partie)
 │
 ├── assets/sounds/            # Effets sonores
 ├── logs/                     # CSV d'entraînement
@@ -209,6 +215,7 @@ snake-ai/
 ├── plots/                    # Courbes d'entraînement
 ├── compare_graphes/          # Graphes tirés de la base
 ├── tests/                    # Scripts de vérification
+├── docs/images/              # Images du README
 │
 ├── main.py                   # Point d'entrée du jeu
 ├── train_rl.py               # Entraînement de l'agent
